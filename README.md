@@ -14,12 +14,37 @@
 </p>
 
 <p align="center">
+  <a href="#showcase">Showcase</a> ·
   <a href="#toolbox">Toolbox</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#contributing">Contributing</a> ·
   <a href="https://github.com/kunalkandepatil/opensuite/issues">Issues</a>
 </p>
+
+## Showcase
+
+<p align="center">
+  <a href="docs/showcase/merge-desktop.jpg"><img src="docs/showcase/merge-desktop.jpg" width="100%" alt="Merge PDF on desktop with seven illustrated trail guides, page size controls, and automatic bookmarks"></a>
+</p>
+
+### On mobile
+
+Choose your PDFs, drag the handles to set the order, then tap **Options** to merge. Download the finished PDF or open it in another tool.
+
+<p align="center">
+  <a href="docs/showcase/upload-mobile.jpg"><img src="docs/showcase/upload-mobile.jpg" width="32%" alt="Step 1. Choose PDF files on your phone"></a>
+  <a href="docs/showcase/order-mobile.jpg"><img src="docs/showcase/order-mobile.jpg" width="32%" alt="Step 2. Arrange four PDF covers using the drag handles"></a>
+  <a href="docs/showcase/download-mobile.jpg"><img src="docs/showcase/download-mobile.jpg" width="32%" alt="Step 3. Download the four-page PDF or continue in another tool"></a>
+</p>
+
+<details>
+<summary><strong>See Markdown to PDF on desktop</strong></summary>
+
+<p align="center">
+  <a href="docs/showcase/markdown-desktop.jpg"><img src="docs/showcase/markdown-desktop.jpg" width="100%" alt="Markdown to PDF with typography settings beside a live preview of a Yosemite trail guide with a table and checklist"></a>
+</p>
+</details>
 
 ## Toolbox
 
@@ -75,7 +100,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite, usually [localhost:5174](http://localhost:5174/). To check the production build locally, run these commands from the project directory.
+Open the URL printed by Vite, usually [127.0.0.1:5174](http://127.0.0.1:5174/). The development server listens on the local machine only. To check the production build locally, run these commands from the project directory.
 
 ```sh
 npm run build
