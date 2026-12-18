@@ -1,0 +1,68 @@
+.workspace-heading,
+.workspace-sheet-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.workspace-heading {
+  flex: 1;
+  min-width: 0;
+  color: #faf9ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace-heading-copy {
+  min-width: 0;
+}
+
+.workspace-heading h3 {
+  font-size: 18px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.workspace-heading p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 3px;
+  color: #aaaab5;
+  font-size: 12px;
+}
+
+.workspace-symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--accent) 17%, transparent);
+  color: color-mix(in srgb, var(--accent) 42%, white);
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.workspace-sheet-heading {
+  align-items: flex-start;
+}
+
+.workspace-sheet-heading button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: #ffffff14;
+  color: #ffffffbf;
+  cursor: pointer;
+}
+
+.workspace-heading .workspace-symbol {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+}

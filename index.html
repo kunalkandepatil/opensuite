@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/assets/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#020202" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="OpenSuite" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OpenSuite — Your daily workflow, simplified.</title>
+    <meta name="description" content="Local, secure, serverless productivity tools for PDF, images, and text. Process everything right on your device with zero uploads." />
+    <link rel="stylesheet" href="/src/top-loader.css" />
+  </head>
+  <body>
+    <div id="top-loader" data-phase="loading" aria-hidden="true" hidden></div>
+    <script>
+      if (location.pathname !== '/') document.getElementById('top-loader').hidden = false;
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

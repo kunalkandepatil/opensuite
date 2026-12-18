@@ -1,0 +1,37 @@
+# Logs
+logs/
+*.log
+*.log.*
+
+# Dependencies, build output and caches
+node_modules/
+dist/
+dist-ssr/
+.vite/
+.vite-temp/
+coverage/
+*.tsbuildinfo
+
+# Local configuration and credentials
+*.local
+.env
+.env.*
+!.env.example
+.vercel/
+*.pem
+*.key
+*.sqlite
+*.sqlite-*
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+

@@ -1,0 +1,54 @@
+.about-page {
+  width: 100%;
+  min-height: 100vh;
+  padding-bottom: 140px;
+}
+
+.about-page .workflow-title-large,
+.about-page strong {
+  color: white;
+}
+
+.about-page .settings-card p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgb(255 255 255 / 78%);
+}
+
+.about-links > * {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  font-size: 14px;
+  color: rgb(255 255 255 / 85%);
+  text-align: left;
+  background: transparent;
+  border-radius: 0;
+  transition: color 150ms ease;
+}
+
+.about-links > * + * {
+  border-top: 1px solid rgb(255 255 255 / 10%);
+}
+
+.about-links > *:is(:hover, :focus-visible) {
+  color: white;
+  background: transparent;
+}
+
+.about-links > *:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.about-links kbd {
+  margin-left: auto;
+  opacity: .8;
+  padding: 2px 6px;
+  font-size: 11px;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 8%);
+  border: 1px solid rgb(255 255 255 / 12%);
+}

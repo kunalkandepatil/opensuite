@@ -1,0 +1,99 @@
+.upload-page {
+  width: min(100%, 752px);
+  margin: 0 auto;
+  padding: clamp(36px, 9vh, 108px) 24px 144px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  text-align: left;
+  color: white;
+}
+
+.upload-heading {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr;
+  gap: 9px 14px;
+}
+
+.upload-heading h1 {
+  margin: 0;
+  font-size: clamp(24px, 4vw, 32px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+
+.upload-heading p {
+  grid-column: 2;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #aaaab3;
+}
+
+.upload-panel .unbrn-dropzone.unbrn-glass {
+  background: rgb(255 255 255 / 3.5%);
+}
+
+.upload-panel .unbrn-dropzone-noise,
+.upload-panel .unbrn-dropzone-icon::after,
+.upload-formats-1 .unbrn-dropzone-badge:nth-child(n+2),
+.upload-formats-2 .unbrn-dropzone-badge:nth-child(n+3),
+.upload-formats-3 .unbrn-dropzone-badge:nth-child(n+4) {
+  display: none;
+}
+
+.upload-panel .unbrn-dropzone .unbrn-dropzone-icon {
+  width: 58px;
+  height: 72px;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.upload-stack {
+  position: relative;
+  width: 58px;
+  height: 72px;
+  display: block;
+  pointer-events: none;
+}
+.upload-stack span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  background: #222227;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 22%);
+}
+.upload-stack span:not(:last-child) {
+  opacity: 0;
+  transform: scale(.94);
+  transition: transform 280ms cubic-bezier(.2,.75,.25,1), opacity 180ms ease;
+}
+.upload-stack span:first-child { --offset: -23px; --tilt: -18deg; }
+.upload-stack span:nth-child(2) { --offset: 23px; --tilt: 18deg; }
+
+.upload-panel .unbrn-dropzone:not(.unbrn-dropzone-disabled):is(:hover, :focus-visible, .unbrn-dropzone-dragging) .upload-stack span:not(:last-child) {
+  opacity: 1;
+  transform: translate(var(--offset), 5px) rotate(var(--tilt));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upload-stack span:not(:last-child) { transition: none; }
+}
+.upload-stack span:last-child {
+  background: color-mix(in srgb, var(--accent) 27%, #161619);
+  color: color-mix(in srgb, var(--accent) 45%, white);
+  border-color: color-mix(in srgb, var(--accent) 65%, white 15%);
+}
+.upload-error { color: #ffaaa9; font-size: 14px; margin: 0; }
+
+@media (max-width: 680px) {
+  .upload-page { padding: 38px 16px 128px; gap: 20px; }
+  .upload-heading { column-gap: 12px; }
+  .upload-heading p { grid-column: 1 / -1; }
+}
