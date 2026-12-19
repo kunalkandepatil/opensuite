@@ -122,6 +122,40 @@
 .export-tools button:hover { background: #202024; border-color: #44444a; }
 .export-page :focus-visible { outline: 2px solid white; outline-offset: 3px; }
 
+:where(html:not(.glass-off)) .export-page {
+  --export-line: 1px solid #ffffff1f;
+  --export-sheen: linear-gradient(155deg, #ffffff13, transparent 62%);
+}
+
+:where(html:not(.glass-off)) .export-panel {
+  background: var(--export-sheen),
+    radial-gradient(ellipse at top left, color-mix(in srgb, var(--export-accent) 9%, transparent), transparent 65%),
+    #ffffff04;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px #ffffff10, 0 12px 36px #0003;
+}
+
+:where(html:not(.glass-off)) .export-page :is(.workspace-symbol, .export-art) {
+  background: linear-gradient(145deg, #ffffff1c, transparent 64%),
+    color-mix(in srgb, var(--export-accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--export-accent) 32%, #ffffff1a);
+  box-shadow: inset 0 1px #ffffff24, 0 4px 12px #0002;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+:where(html:not(.glass-off)) .export-page .export-tools button {
+  background: var(--export-sheen), #ffffff05;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  box-shadow: inset 0 1px #ffffff0a;
+}
+
+:where(html:not(.glass-off)) .export-page .export-tools button:hover {
+  background-color: #ffffff10;
+}
+
 @media (max-width: 680px) {
   .export-page { padding: 38px 16px 128px; gap: 20px; }
   .export-heading { gap: 12px; }

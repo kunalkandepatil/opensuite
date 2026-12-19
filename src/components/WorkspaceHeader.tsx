@@ -12,10 +12,9 @@ interface HeaderProps {
   icon?: ReactNode;
 }
 
-function WorkspaceHeading({ title, summary, accentNote, accentColor = CATEGORY_THEMES.PDF, icon }: HeaderProps) {
+function WorkspaceHeading({ title, accentColor = CATEGORY_THEMES.PDF, icon }: HeaderProps) {
   const tool = TOOLS.find(({ name }) => name.toUpperCase() === title.toUpperCase());
   const Icon = tool?.icon;
-  const details = accentNote ? `${summary} · ${accentNote}` : summary;
 
   return (
     <div className="workspace-heading" style={{ '--accent': accentColor } as CSSProperties}>
@@ -26,7 +25,7 @@ function WorkspaceHeading({ title, summary, accentNote, accentColor = CATEGORY_T
       )}
       <div className="workspace-heading-copy">
         <h3>{tool?.name ?? title}</h3>
-        <p title={details}>{details}</p>
+        {tool && <p>{tool.shortDescription ?? tool.description}</p>}
       </div>
     </div>
   );

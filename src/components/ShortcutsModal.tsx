@@ -76,7 +76,6 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({
               style={{
                 padding: '3px 8px',
                 fontSize: 11,
-                fontFamily: 'monospace',
                 background: 'rgba(255, 255, 255, 0.08)',
                 color: 'rgba(255, 255, 255, 0.95)',
                 borderRadius: 6,

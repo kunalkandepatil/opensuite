@@ -355,7 +355,7 @@ export const MergePDF: React.FC = () => {
         <div className="option-heading">
           <span>Options</span>
         </div>
-        <div style={{ padding: '0 14px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="option-body">
           <Switch
             checked={autoBookmarks}
             onChange={setAutoBookmarks}
@@ -364,7 +364,6 @@ export const MergePDF: React.FC = () => {
             description="Use filenames as bookmarks"
             variant="filled"
             styles={{
-              root: { padding: '11px 0' },
               label: { fontSize: 13, fontWeight: 500, color: '#fff' },
               description: { fontSize: 12, color: 'rgba(255,255,255,0.4)' },
             }}

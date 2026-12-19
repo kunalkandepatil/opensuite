@@ -1,4 +1,4 @@
-const CACHE_NAME = 'opensuite-shell-v10';
+const CACHE_NAME = 'opensuite-shell-v12';
 const SHARE_DB_NAME = 'opensuite-share-target';
 const SHARE_STORE_NAME = 'pending-files';
 
@@ -9,12 +9,11 @@ const PRECACHE_URLS = [
   '/assets/icon-maskable-192.png',
   '/assets/icon-maskable-512.png',
   '/assets/icon-192.png',
+  '/assets/os.svg',
   '/assets/icon-512.png',
   '/assets/apple-touch-icon.png',
   '/fonts/BricolageGrotesque-Light.ttf',
   '/fonts/BricolageGrotesque-Regular.ttf',
-  '/fonts/Evantic-Italic.ttf',
-  '/fonts/Evantic-Regular.ttf',
 ];
 
 function openShareDb() {

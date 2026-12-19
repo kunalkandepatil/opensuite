@@ -25,10 +25,16 @@
 ## Showcase
 
 <p align="center">
+  <a href="docs/showcase/home.jpg"><img src="docs/showcase/home.jpg" width="100%" alt="OpenSuite home on desktop and mobile with tool search, category filters, and a responsive grid of PDF tools against a misty forest backdrop"></a>
+</p>
+
+### Merge PDFs on desktop
+
+<p align="center">
   <a href="docs/showcase/merge-desktop.jpg"><img src="docs/showcase/merge-desktop.jpg" width="100%" alt="Merge PDF on desktop with seven illustrated trail guides, page size controls, and automatic bookmarks"></a>
 </p>
 
-### On mobile
+### Merge PDFs on mobile
 
 Choose your PDFs, drag the handles to set the order, then tap **Options** to merge. Download the finished PDF or open it in another tool.
 

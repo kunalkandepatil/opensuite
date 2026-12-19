@@ -26,13 +26,14 @@ export function About() {
               <p>Our goal is to make these tasks simple and accessible to everyone. We build OpenSuite in the open so anyone can see how the tools work, suggest improvements, and help shape what comes next.</p>
             </section>
 
+          </div>
+
+          <div className="settings-column">
             <section className="settings-card">
               <h2 className="settings-card-header">Privacy</h2>
               <p>Your files stay on your device. OpenSuite processes them in your browser without uploading them to a server.</p>
             </section>
-          </div>
 
-          <div className="settings-column">
             <section className="settings-card">
               <h2 className="settings-card-header">Resources &amp; shortcuts</h2>
               <div className="about-links">

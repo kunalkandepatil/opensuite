@@ -216,6 +216,21 @@ export const Settings: React.FC = () => {
 
               <div className="settings-row">
                 <div className="settings-row-info">
+                  <h4><label htmlFor="glass-effect">Glass effect</label></h4>
+                  <p>Use translucent panels and soft highlights.</p>
+                </div>
+                <Switch
+                  id="glass-effect"
+                  checked={settings.glassEffect}
+                  onChange={(value: boolean) => updateSetting('glassEffect', value)}
+                  accentColor="#ffffff"
+                />
+              </div>
+
+              <div className="settings-divider" />
+
+              <div className="settings-row">
+                <div className="settings-row-info">
                   <h4>Reduce motion</h4>
                   <p>Limit animations.</p>
                 </div>
@@ -233,13 +248,18 @@ export const Settings: React.FC = () => {
               </div>
 
               <div className="settings-stacked-field">
-                <div className="settings-row-info">
-                  <h4>Install OpenSuite</h4>
-                  <p>
-                    {isInstalled
-                      ? 'OpenSuite is installed. Open it from your home screen or app list.'
-                      : 'Install OpenSuite to open it directly from your home screen or app list.'}
-                  </p>
+                <div className="settings-install-info">
+                  <span className="settings-app-logo">
+                    <img src="/assets/os.svg" alt="" width="32" height="22" />
+                  </span>
+                  <div className="settings-row-info">
+                    <h4>Install OpenSuite</h4>
+                    <p>
+                      {isInstalled
+                        ? 'OpenSuite is installed. Open it from your home screen or app list.'
+                        : 'Install OpenSuite to open it directly from your home screen or app list.'}
+                    </p>
+                  </div>
                 </div>
                 {isInstalled ? (
                   <Button

@@ -15,6 +15,7 @@ const DEFAULT_BACKGROUND: BackgroundOption =
   '/backgrounds/mist.jpg';
 
 export interface SettingsState {
+  glassEffect: boolean;
   reduceMotion: boolean;
   backgroundImage: BackgroundOption;
   autoDownload: boolean;
@@ -26,6 +27,7 @@ export interface SettingsState {
 }
 
 const defaultSettings: SettingsState = {
+  glassEffect: true,
   reduceMotion: false,
   backgroundImage: DEFAULT_BACKGROUND,
   autoDownload: true,
@@ -90,6 +92,7 @@ function normalizeRecentTools(value: unknown): string[] {
 
 function normalizeSettings(parsed: any): SettingsState {
   return {
+    glassEffect: normalizeBoolean(parsed?.glassEffect, defaultSettings.glassEffect),
     reduceMotion: normalizeBoolean(parsed?.reduceMotion, defaultSettings.reduceMotion),
     backgroundImage: normalizeBackground(parsed?.backgroundImage),
     autoDownload: normalizeBoolean(parsed?.autoDownload, defaultSettings.autoDownload),
@@ -134,6 +137,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     const root = document.documentElement;
     root.setAttribute('data-theme', 'dark');
+    root.classList.toggle('glass-off', !settings.glassEffect);
 
     if (settings.reduceMotion) {
       root.classList.add('reduce-motion');

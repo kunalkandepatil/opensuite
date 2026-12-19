@@ -274,7 +274,7 @@ export function MarkdownToPdf() {
             placeholder={'# Document title\n\nWrite or paste Markdown here…'}
             styles={{
               container: { height: 'min(64dvh, 720px)', maxHeight: 'max(120px, calc(94dvh - 180px))' },
-              element: { flex: 1, minHeight: 0, font: '16px/1.65 Consolas, monospace' },
+              element: { flex: 1, minHeight: 0, fontSize: 16, lineHeight: 1.65 },
               label: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' },
               footer: { display: 'none' },
             }} />

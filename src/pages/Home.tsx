@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, ArrowUpRight, Lock } from 'lucide-react';
+import { Search, History, ArrowUpRight, Lock } from 'lucide-react';
 import { DisabledTools } from '../core/extensions/toolAvailability';
+import { Select } from '@unbrn/ui/Select';
 import { Input } from '@unbrn/ui/Input';
 import { Button } from '@unbrn/ui/Button';
-import { Select } from '@unbrn/ui/Select';
 import { Modal } from '@unbrn/ui/Modal';
 import { useSettings, PLAIN_BACKGROUND } from '../context/SettingsContext';
 import { hasPlayedEntrance, markEntrancePlayed } from '../utils/entranceState';
@@ -23,20 +23,13 @@ export const Home: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<'ALL' | ToolCategoryId>('ALL');
   const [sharedFiles, setSharedFiles] = useState<File[]>([]);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const [playAnimation, setPlayAnimation] = useState(() => !hasPlayedEntrance());
+  const scrollBehavior = settings.reduceMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ? 'instant' : 'smooth';
+  const [playAnimation] = useState(() => !hasPlayedEntrance() && !searchParams.size);
 
   useEffect(() => {
-    if (playAnimation) {
-      const timer = setTimeout(() => {
-        markEntrancePlayed();
-        setPlayAnimation(false);
-      }, 2500);
-      return () => {
-        clearTimeout(timer);
-        markEntrancePlayed();
-      };
-    }
-  }, [playAnimation]);
+    markEntrancePlayed();
+  }, []);
 
   useEffect(() => {
     if (searchParams.get('shared') === '1') {
@@ -53,33 +46,28 @@ export const Home: React.FC = () => {
     if (searchParams.get('scroll') === 'tools' || searchParams.get('focusSearch')) {
       const el = document.getElementById('tools-section');
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
+        el.scrollIntoView({ behavior: scrollBehavior });
       }
-      let focusTimer: number | null = null;
-      if (searchParams.get('focusSearch')) {
-        focusTimer = window.setTimeout(() => searchInputRef.current?.focus(), 150);
-      }
+      if (searchParams.get('focusSearch')) searchInputRef.current?.focus({ preventScroll: true });
       const nextParams = new URLSearchParams(searchParams);
       nextParams.delete('scroll');
       nextParams.delete('focusSearch');
       setSearchParams(nextParams, { replace: true });
-      return () => {
-        if (focusTimer !== null) window.clearTimeout(focusTimer);
-      };
+
     }
-  }, [searchParams, setSearchParams]);
+  }, [searchParams, setSearchParams, scrollBehavior]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        searchInputRef.current?.focus();
-        document.getElementById('tools-section')?.scrollIntoView({ behavior: 'smooth' });
+        searchInputRef.current?.focus({ preventScroll: true });
+        document.getElementById('tools-section')?.scrollIntoView({ behavior: scrollBehavior });
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [scrollBehavior]);
 
   const filteredTools = TOOLS.filter((tool) => {
     const matchesSearch =
@@ -132,124 +120,73 @@ export const Home: React.FC = () => {
             <img
               src={settings.backgroundImage}
               fetchPriority="high"
-              alt="Hero Background"
+              alt=""
               className="hero-photograph"
             />
           )}
           <div className="hero-scrim" />
         </div>
 
-        <div className="hero-content">
-          <h1 className="hero-wordmark" aria-label="OpenSuite">
-            {'OPENSUITE'.split('').map((char, n) => (
-              <span
-                key={n}
-                className="hero-wordmark-letter"
-                style={{ ['--n' as string]: n }}
-                aria-hidden="true"
-              >
-                {char}
-              </span>
-            ))}
-          </h1>
-
-          <h1 className="hero-promise">
-            Your daily workflow, <strong>simplified.</strong>
-          </h1>
-
-          <p className="hero-reassurance">
-            Free to use · No sign-up
-          </p>
-        </div>
+        <header className="hero-content">
+          <h1 className="hero-wordmark">OpenSuite</h1>
+          <p className="hero-promise">Your daily workflow, <strong>simplified.</strong></p>
+        </header>
       </section>
 
-      <section id="tools-section" className={`home-tools-container ${playAnimation ? 'play-entrance-anim' : ''}`}>
-        {showRecentTools && (
-          <div style={{ marginBottom: 22 }}>
-            <div
-              style={{
-                fontSize: 12,
-                fontWeight: 600,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                color: 'rgba(255, 255, 255, 0.45)',
-                marginBottom: 10,
-              }}
-            >
-              Recently used
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {recentToolDefs.map((tool) => {
-                const Icon = tool.icon;
-                const catColor = CATEGORY_DEFINITIONS[tool.category].color;
-                return (
-                  <div
-                    key={tool.id}
-                    onClick={() => handleToolClick(tool)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      padding: '8px 14px',
-                      borderRadius: 999,
-                      border: `1px solid color-mix(in srgb, ${catColor} 30%, transparent)`,
-                      background: `color-mix(in srgb, ${catColor} 12%, transparent)`,
-                      color: '#ffffff',
-                      fontSize: 13,
-                      fontWeight: 500,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <Icon style={{ width: 15, height: 15, color: catColor }} />
-                    <span>{tool.name}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+      <section id="tools-section" className="home-tools-container">
+        <div className="tool-discovery">
+          <div className="home-search-wrapper">
             <Input
               ref={searchInputRef}
               type="text"
-              size={2}
+              size={3}
               value={searchQuery}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
               placeholder="Search tools"
               leftIcon={<Search size={18} style={{ color: 'rgba(255, 255, 255, 0.4)' }} />}
-              kbd="✱ K"
+              aria-label="Search tools"
+              kbd={/Mac/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}
               fullWidth
-              accentColor="#ffffff19"
+              classNames={{ container: "discovery-glass" }}
+              accentColor="#ffffff28"
               variant="outlined"
             />
-          </div>
-          <div style={{ width: 160, flexShrink: 0 }}>
             <Select
-              options={[
-                { value: 'ALL', label: `All tools (${categoryCounts.ALL})` },
-                ...CATEGORY_LIST.map((cat) => ({
-                  value: cat.id,
-                  label: `${cat.label} (${categoryCounts[cat.id] ?? 0})`,
-                })),
-              ]}
+              size={3}
+              variant="outlined"
+              accentColor="#ffffff28"
+              classNames={{ trigger: "discovery-glass" }}
+              options={[{ id: 'ALL', label: 'All tools' }, ...CATEGORY_LIST].map(({ id, label }) => ({
+                value: id,
+                label: `${label} (${categoryCounts[id] ?? 0})`,
+              }))}
               value={activeCategory}
-              onChange={(val: string) => setActiveCategory(val as 'ALL' | ToolCategoryId)}
-              accentColor="#5b5b5b21"
-              size={2}
+              onChange={setActiveCategory}
             />
           </div>
+
+          {showRecentTools && (
+            <div className="recent-tools">
+              <span><History size={15} aria-hidden="true" /> Recently used</span>
+              {recentToolDefs.map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <button key={tool.id} type="button" onClick={() => handleToolClick(tool)}>
+                    <Icon aria-hidden="true"
+                      style={{ width: 16, height: 16, color: CATEGORY_DEFINITIONS[tool.category].color }} />
+                    {tool.name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        <div className="catalog-heading-row">
-          <span className="catalog-heading-title">
-            {activeCategory === 'ALL' ? 'All tools' : `${CATEGORY_DEFINITIONS[activeCategory].label} tools`}
+        {searchQuery && (
+          <span className="catalog-result-count" role="status">
+            {filteredTools.length} {filteredTools.length === 1 ? 'result' : 'results'}
           </span>
-          <span className="catalog-heading-count">
-            {filteredTools.length} tools
-          </span>
-        </div>
+        )}
 
         {CATEGORY_LIST.map(({ id, label }) => {
           const tools = filteredTools.filter(tool => tool.category === id);
@@ -260,13 +197,12 @@ export const Home: React.FC = () => {
                 const Icon = tool.icon;
                 const reason = disabledTools.get(tool.id);
                 const catColor = CATEGORY_DEFINITIONS[tool.category].color;
-                const catBg = `color-mix(in srgb, ${catColor} 12%, transparent)`;
-                const catBorder = `color-mix(in srgb, ${catColor} 25%, transparent)`;
 
                 return (
                   <div
                     key={tool.id}
                     className="tool-card"
+                    style={{ '--card-accent': catColor } as React.CSSProperties}
                     role="link"
                     tabIndex={0}
                     aria-disabled={!!reason}
@@ -280,35 +216,18 @@ export const Home: React.FC = () => {
                       <Lock size={20} style={{ color: catColor }} />
                       {reason}
                     </span>}
-                    <div className="tool-card-identity">
-                      <div
-                        className="tool-card-icon-container"
-                        style={{
-                          color: catColor,
-                          background: catBg,
-                          borderColor: catBorder,
-                        }}
-                      >
-                        <Icon style={{ width: 20, height: 20 }} />
-                      </div>
-                      <div
-                        className="tool-card-badge"
-                        style={{
-                          color: catColor,
-                          background: catBg,
-                          borderColor: catBorder,
-                        }}
-                      >
-                        <span className="tool-category-name">{CATEGORY_DEFINITIONS[tool.category].label}</span>
+                    <div className="tool-card-identity" aria-hidden="true">
+                      <span className="tool-card-icon-container">
+                        <Icon style={{ width: 22, height: 22 }} />
+                      </span>
+                      <span className="tool-card-badge">
+                        <span className="tool-category-name">{label}</span>
                         {reason && <span className="tool-disabled-hint">{reason}</span>}
-                        <ArrowUpRight style={{ width: 14, height: 14 }} aria-hidden="true" />
-                      </div>
+                        <ArrowUpRight size={16} />
+                      </span>
                     </div>
-
                     <div>
-                      <h3 className="tool-card-title" style={{ color: catColor }}>
-                        {tool.name}
-                      </h3>
+                      <h3 className="tool-card-title">{tool.name}</h3>
                       <p className="tool-card-description">{tool.description}</p>
                     </div>
                   </div>

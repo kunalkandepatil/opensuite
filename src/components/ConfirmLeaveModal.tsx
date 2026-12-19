@@ -1,5 +1,4 @@
 import React from 'react';
-import { AlertTriangle } from 'lucide-react';
 import { Modal } from '@unbrn/ui/Modal';
 import { Button } from '@unbrn/ui/Button';
 import { ALERT_THEMES } from '../lib/colorThemes';
@@ -25,12 +24,7 @@ export const ConfirmLeaveModal: React.FC<ConfirmLeaveModalProps> = ({
     <Modal
       opened={opened}
       onClose={onCancel}
-      title={
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#ffffff', fontWeight: 600 }}>
-          <AlertTriangle style={{ width: 20, height: 20, color: ALERT_THEMES.error.alert }} />
-          <span>{title}</span>
-        </div>
-      }
+      title={<span style={{ color: '#fff', fontWeight: 600 }}>{title}</span>}
       variant="outlined"
       size={2}
       accentColor={ALERT_THEMES.error.alert}

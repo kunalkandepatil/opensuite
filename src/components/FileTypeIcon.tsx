@@ -24,7 +24,7 @@ export const FileTypeIcon: React.FC<{ extension: string; style?: React.CSSProper
       strokeLinejoin="round"
     />
     <text x="19.5" y="43" textAnchor="middle" fill="currentColor"
-      fontFamily="Arial, sans-serif" fontSize="17" textLength="37" lengthAdjust="spacingAndGlyphs"
+      fontSize="17" textLength="37" lengthAdjust="spacingAndGlyphs"
       fontWeight="700" letterSpacing=".3">
       {extension}
     </text>

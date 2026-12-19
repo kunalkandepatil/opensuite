@@ -44,7 +44,7 @@ export function UploadPage({
   return (
     <section className="upload-page" aria-labelledby="upload-title" style={{ '--accent': accent } as CSSProperties}>
       <header className="upload-heading">
-        <span className="workspace-symbol" aria-hidden="true"><Icon style={{ width: 19, height: 19 }} /></span>
+        <span className="workspace-symbol" aria-hidden="true"><Icon /></span>
         <h1 id="upload-title">{tool.name}</h1>
         <p>{tool.description}</p>
       </header>

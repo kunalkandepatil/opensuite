@@ -15,7 +15,12 @@
   color: rgb(255 255 255 / 78%);
 }
 
+.about-links {
+  margin: -8px -10px;
+}
+
 .about-links > * {
+  padding: 0 10px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -25,17 +30,13 @@
   color: rgb(255 255 255 / 85%);
   text-align: left;
   background: transparent;
-  border-radius: 0;
-  transition: color 150ms ease;
-}
-
-.about-links > * + * {
-  border-top: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 12px;
+  transition: color 150ms ease, background-color 150ms ease;
 }
 
 .about-links > *:is(:hover, :focus-visible) {
   color: white;
-  background: transparent;
+  background-color: #ffffff0d;
 }
 
 .about-links > *:focus-visible {
