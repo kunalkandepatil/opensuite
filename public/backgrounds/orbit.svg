@@ -1,0 +1,27 @@
+<svg id="motion" xmlns="http://www.w3.org/2000/svg" width="1920" height="900" viewBox="0 0 1920 900">
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      #motion:target > g > circle { animation: pulse 9s ease-in-out infinite alternate; }
+      #motion:target > g > circle:nth-child(even) { animation-delay: -4s; }
+    }
+    @keyframes pulse { to { transform: scale(1.08); } }
+  </style>
+  <defs>
+    <radialGradient id="ring">
+      <stop offset=".62" stop-color="#080d1e"/>
+      <stop offset=".92" stop-color="#20346a"/>
+      <stop offset=".99" stop-color="#5775c5"/>
+      <stop offset="1" stop-color="#a9c5ff"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="900" fill="#090d1d"/>
+  <g fill="url(#ring)" transform="translate(960 40) rotate(-18) scale(1 .56)">
+    <circle r="1050"/>
+    <circle r="900"/>
+    <circle r="760"/>
+    <circle r="630"/>
+    <circle r="510"/>
+    <circle r="400"/>
+    <circle r="300"/>
+  </g>
+</svg>

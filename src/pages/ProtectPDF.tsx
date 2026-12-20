@@ -13,7 +13,7 @@ import { UploadPage } from '../components/UploadPage';
 import { Button } from '@unbrn/ui/Button';
 import { Badge } from '@unbrn/ui/Badge';
 import { Input } from '@unbrn/ui/Input';
-import { Switch } from '@unbrn/ui/Switch';
+import { Switch } from '../components/Switch';
 import { Alert } from '@unbrn/ui/Alert';
 import { ConfirmLeaveModal } from '../components/ConfirmLeaveModal';
 import { ExportCard } from '../components/ExportCard';

@@ -1,11 +1,11 @@
-const CACHE_NAME = 'opensuite-shell-v12';
+const CACHE_NAME = 'opensuite-shell-v14';
 const SHARE_DB_NAME = 'opensuite-share-target';
 const SHARE_STORE_NAME = 'pending-files';
 
 const PRECACHE_URLS = [
   '/',
   '/manifest.webmanifest',
-  '/assets/favicon.png',
+  '/assets/favicon.png?v=glass2',
   '/assets/icon-maskable-192.png',
   '/assets/icon-maskable-512.png',
   '/assets/icon-192.png',

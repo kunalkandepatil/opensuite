@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { BACKGROUND_OPTIONS, type BackgroundOptionItem } from 'virtual:backgrounds';
+import { listenForOutput, setSoundVolume } from '../lib/outputSound';
 
 export type BackgroundOption = string;
 export { BACKGROUND_OPTIONS, type BackgroundOptionItem };
@@ -10,15 +11,18 @@ export const PLAIN_BACKGROUND: BackgroundOption = 'none';
 export type ThumbnailMode = 'always' | 'auto' | 'never';
 
 const DEFAULT_BACKGROUND: BackgroundOption =
-  BACKGROUND_OPTIONS.find((bg) => bg.id === 'mist')?.src ||
+  BACKGROUND_OPTIONS.find((bg) => bg.id === 'lumen')?.src ||
   BACKGROUND_OPTIONS[0]?.src ||
-  '/backgrounds/mist.jpg';
+  PLAIN_BACKGROUND;
 
 export interface SettingsState {
   glassEffect: boolean;
   reduceMotion: boolean;
   backgroundImage: BackgroundOption;
+  animatedBackground: boolean;
   autoDownload: boolean;
+  soundEffects: boolean;
+  soundVolume: number;
   scrubMetadata: boolean;
   rememberRecentTools: boolean;
   recentTools: string[];
@@ -30,13 +34,32 @@ const defaultSettings: SettingsState = {
   glassEffect: true,
   reduceMotion: false,
   backgroundImage: DEFAULT_BACKGROUND,
-  autoDownload: true,
+  animatedBackground: true,
+  autoDownload: false,
+  soundEffects: true,
+  soundVolume: 100,
   scrubMetadata: true,
   rememberRecentTools: true,
   recentTools: [],
   thumbnailMode: 'auto',
   rememberToolChoices: true,
 };
+
+const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function subscribeMotion(change: () => void) {
+  motionPreference.addEventListener('change', change);
+  return () => motionPreference.removeEventListener('change', change);
+}
+
+export function useBackground(settings: SettingsState) {
+  const reduced = React.useSyncExternalStore(subscribeMotion, () => motionPreference.matches);
+  const src = settings.backgroundImage;
+  const paused = reduced || settings.reduceMotion;
+  const animated = settings.animatedBackground && !paused && src.endsWith('.svg');
+  // Separate the animated image from the static thumbnail in browser image caches.
+  return { paused, animated, src: animated ? src + '?animated#motion' : src };
+}
 
 interface SettingsContextType {
   settings: SettingsState;
@@ -60,6 +83,9 @@ function normalizeBackground(value: unknown): BackgroundOption {
   if (typeof value === 'string') {
     if (value === PLAIN_BACKGROUND) {
       return PLAIN_BACKGROUND;
+    }
+    if (value === '/backgrounds/pearl.svg') {
+      return BACKGROUND_OPTIONS.find((bg) => bg.id === 'lumen')?.src || DEFAULT_BACKGROUND;
     }
     if (value === '/assets/1712.jpg') {
       return BACKGROUND_OPTIONS.find((bg) => bg.id === 'horizon')?.src || DEFAULT_BACKGROUND;
@@ -95,7 +121,14 @@ function normalizeSettings(parsed: any): SettingsState {
     glassEffect: normalizeBoolean(parsed?.glassEffect, defaultSettings.glassEffect),
     reduceMotion: normalizeBoolean(parsed?.reduceMotion, defaultSettings.reduceMotion),
     backgroundImage: normalizeBackground(parsed?.backgroundImage),
+    animatedBackground: normalizeBoolean(parsed?.animatedBackground, defaultSettings.animatedBackground),
     autoDownload: normalizeBoolean(parsed?.autoDownload, defaultSettings.autoDownload),
+    soundVolume: Number.isFinite(parsed?.soundVolume)
+      ? Math.max(0, Math.min(100, Math.round(parsed.soundVolume)))
+      : defaultSettings.soundVolume,
+    // Keep the combined setting muted if either previous sound was disabled.
+    soundEffects: normalizeBoolean(parsed?.soundEffects,
+      parsed?.outputSound === false || parsed?.switchSounds === false ? false : defaultSettings.soundEffects),
     scrubMetadata: normalizeBoolean(parsed?.scrubMetadata, defaultSettings.scrubMetadata),
     rememberRecentTools: normalizeBoolean(
       parsed?.rememberRecentTools,
@@ -127,6 +160,14 @@ function loadInitialSettings(): SettingsState {
 
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [settings, setSettings] = useState<SettingsState>(loadInitialSettings);
+
+  useEffect(() => {
+    setSoundVolume(settings.soundVolume);
+  }, [settings.soundVolume]);
+
+  useEffect(() => {
+    if (settings.soundEffects) return listenForOutput();
+  }, [settings.soundEffects]);
 
   useEffect(() => {
     try {

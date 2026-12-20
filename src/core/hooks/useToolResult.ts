@@ -9,6 +9,10 @@ export function useToolResult<T extends { url: string }>() {
   const resultUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
+    if (result?.url) window.dispatchEvent(new Event('opensuite:output-ready'));
+  }, [result?.url]);
+
+  useEffect(() => {
     return () => {
       if (resultUrlRef.current) {
         URL.revokeObjectURL(resultUrlRef.current);

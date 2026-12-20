@@ -6,7 +6,7 @@ import { Select } from '@unbrn/ui/Select';
 import { Input } from '@unbrn/ui/Input';
 import { Button } from '@unbrn/ui/Button';
 import { Modal } from '@unbrn/ui/Modal';
-import { useSettings, PLAIN_BACKGROUND } from '../context/SettingsContext';
+import { useSettings, PLAIN_BACKGROUND, useBackground } from '../context/SettingsContext';
 import { hasPlayedEntrance, markEntrancePlayed } from '../utils/entranceState';
 import { extensions } from '../core/extensions/installed';
 import { TOOLS, type ToolDefinition } from '../registry/tools';
@@ -19,6 +19,7 @@ export const Home: React.FC = () => {
   const disabledTools = React.useContext(DisabledTools);
   const [searchParams, setSearchParams] = useSearchParams();
   const { settings, addRecentTool } = useSettings();
+  const background = useBackground(settings);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<'ALL' | ToolCategoryId>('ALL');
   const [sharedFiles, setSharedFiles] = useState<File[]>([]);
@@ -118,7 +119,7 @@ export const Home: React.FC = () => {
         <div className="hero-background-wrapper">
           {settings.backgroundImage !== PLAIN_BACKGROUND && (
             <img
-              src={settings.backgroundImage}
+              src={background.src}
               fetchPriority="high"
               alt=""
               className="hero-photograph"

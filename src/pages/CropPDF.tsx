@@ -12,7 +12,7 @@ import { UploadPage } from '../components/UploadPage';
 import { Select } from '@unbrn/ui/Select';
 import { Slider } from '@unbrn/ui/Slider';
 import { Input } from '@unbrn/ui/Input';
-import { Switch } from '@unbrn/ui/Switch';
+import { Switch } from '../components/Switch';
 import { Alert } from '@unbrn/ui/Alert';
 import { ConfirmLeaveModal } from '../components/ConfirmLeaveModal';
 import { ExportCard } from '../components/ExportCard';

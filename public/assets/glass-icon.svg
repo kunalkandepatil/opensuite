@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <radialGradient id="surface" cx="0" cy="0" r="1.05" gradientTransform="matrix(985 922 -922 985 53 48)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#414143"/>
+      <stop offset=".53" stop-color="#1C1C1E"/>
+      <stop offset="1" stop-color="#08080A"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="64" y1="36" x2="948" y2="986" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A6A6A9"/>
+      <stop offset=".32" stop-color="#4E4E51"/>
+      <stop offset=".57" stop-color="#151517"/>
+      <stop offset=".78" stop-color="#303033"/>
+      <stop offset="1" stop-color="#A1A1A3"/>
+    </linearGradient>
+<linearGradient id="silver" x1="530" y1="512" x2="864" y2="470" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#888" stop-opacity=".45"/>
+      <stop offset="1" stop-color="white"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="1018" height="1018" rx="355" fill="url(#surface)" stroke="url(#rim)" stroke-width="6"/>
+  <g><path fill="url(#silver)" d="M540 341C567 297 619 272 693 272C799 272 854 329 854 386C854 424 834 450 799 450C768 450 746 425 746 394C765 382 779 364 779 343C779 307 744 283 697 283C650 283 613 312 613 356C613 476 870 459 870 620C870 701 788 753 682 753C612 753 564 731 535 694L598 555C620 568 630 589 630 608C610 619 595 637 595 663C595 709 632 741 685 741C744 741 781 709 781 661C781 596 695 566 601 510Z"/>
+    <path fill="white" fill-rule="evenodd" d="M380 272C511 272 607 369 607 512C607 655 511 753 380 753C250 753 154 655 154 512C154 369 250 272 380 272ZM352 286C290 286 257 358 257 459C257 608 324 739 407 739C470 739 503 667 503 564C503 415 436 286 352 286Z"/></g>
+</svg>

@@ -10,7 +10,7 @@ import { Textarea } from '@unbrn/ui/Textarea';
 import { Modal } from '@unbrn/ui/Modal';
 import { Button } from '@unbrn/ui/Button';
 import { UploadPage } from '../components/UploadPage';
-import { Switch } from '@unbrn/ui/Switch';
+import { Switch } from '../components/Switch';
 import { WorkspaceSidebarHeader, WorkspaceSheetHeader } from '../components/WorkspaceHeader';
 import { ConfirmLeaveModal } from '../components/ConfirmLeaveModal';
 import { ExportCard } from '../components/ExportCard';

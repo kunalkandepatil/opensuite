@@ -1,0 +1,26 @@
+<svg id="motion" xmlns="http://www.w3.org/2000/svg" width="1920" height="900" viewBox="0 0 1920 900">
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      #motion:target > path { animation: dune 14s ease-in-out infinite alternate; }
+      #motion:target > path:nth-of-type(2) { animation-delay: -12s; } #motion:target > path:last-child { animation-delay: -7s; }
+    }
+    @keyframes dune { to { transform: translate(-90px, 52px) scaleX(1.1); } }
+  </style>
+  <defs>
+    <radialGradient id="glow" cy=".2" r=".65">
+      <stop stop-color="#ffbb78"/>
+      <stop offset=".5" stop-color="#a44933"/>
+      <stop offset="1" stop-color="#21111d"/>
+    </radialGradient>
+    <linearGradient id="sand" x2=".15" y2=".82">
+      <stop stop-color="#ffa478"/>
+      <stop offset=".11" stop-color="#8a4132"/>
+      <stop offset=".44" stop-color="#2a151b"/>
+      <stop offset="1" stop-color="#09080c"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="900" fill="url(#glow)"/>
+  <path fill="url(#sand)" d="M0 130Q260 35 624 212T1480 140Q1740 30 1920 88V900H0Z"/>
+  <path fill="url(#sand)" d="M0 340C720 480 1010 80 1400 268S1730 397 1920 341V900H0Z"/>
+  <path fill="url(#sand)" d="M0 410C850 57 876 823 1920 366V900H0Z"/>
+</svg>

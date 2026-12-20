@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
 import { createBrowserRouter, RouterProvider, Outlet, Navigate, useLocation } from 'react-router-dom';
-import { SettingsProvider, useSettings, PLAIN_BACKGROUND } from './context/SettingsContext';
+import { SettingsProvider, useSettings, PLAIN_BACKGROUND, useBackground } from './context/SettingsContext';
 import { ShortcutsProvider } from './context/ShortcutsContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FloatingNav } from './components/FloatingNav';
@@ -18,6 +18,7 @@ const AppContent: React.FC = () => {
   const { pathname, search } = useLocation();
   const tool = getToolByRoute(pathname.toLowerCase().replace(/\/+$/, ''));
   const { settings } = useSettings();
+  const background = useBackground(settings);
   const showTopBanner = pathname === '/about' || pathname === '/settings';
 
   return (
@@ -26,7 +27,7 @@ const AppContent: React.FC = () => {
       {showTopBanner && (
         <div className="page-top-banner" aria-hidden="true">
           {settings.backgroundImage !== PLAIN_BACKGROUND && (
-            <img src={settings.backgroundImage} alt="" className="page-top-banner-img" />
+            <img src={background.src} alt="" className="page-top-banner-img" />
           )}
           <div className="page-top-banner-scrim" />
         </div>

@@ -1,0 +1,28 @@
+<svg id="motion" xmlns="http://www.w3.org/2000/svg" width="1920" height="900" viewBox="0 0 1920 900">
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      #motion:target > g { animation: swellMotion 10s ease-in-out infinite alternate; }
+      #motion:target > g:nth-of-type(even) { animation-delay: -8s; } #motion:target > g:nth-of-type(3) { animation-delay: -4s; }
+    }
+    @keyframes swellMotion { to { transform: translateY(58px); } }
+  </style>
+  <defs>
+    <linearGradient id="deep" x2=".3" y2="1">
+      <stop stop-color="#0c1825"/>
+      <stop offset=".5" stop-color="#366d84"/>
+      <stop offset="1" stop-color="#07090f"/>
+    </linearGradient>
+    <linearGradient id="wave" x2=".08" y2="1">
+      <stop stop-color="#9fe9ed"/>
+      <stop offset=".09" stop-color="#408899"/>
+      <stop offset=".47" stop-color="#112a41"/>
+      <stop offset="1" stop-color="#090a10"/>
+    </linearGradient>
+    <path id="swell" d="M-30 68C390 -160 603 492 1160 232S1690 77 1980 154V970H-30Z" fill="url(#wave)" stroke="#cefaff" stroke-opacity=".4" stroke-width="2"/>
+  </defs>
+  <rect width="1920" height="900" fill="url(#deep)"/>
+  <g><use href="#swell" opacity=".52"/></g>
+  <g><use href="#swell" transform="translate(1920 114) scale(-1 1)"/></g>
+  <g><use href="#swell" y="219" opacity=".68"/></g>
+  <g><use href="#swell" transform="translate(1920 388) scale(-1 1)"/></g>
+</svg>

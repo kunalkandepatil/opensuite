@@ -11,7 +11,7 @@ import { UploadPage } from '../components/UploadPage';
 import { Button } from '@unbrn/ui/Button';
 import { Input } from '@unbrn/ui/Input';
 import { Select } from '@unbrn/ui/Select';
-import { Switch } from '@unbrn/ui/Switch';
+import { Switch } from '../components/Switch';
 import { Alert } from '@unbrn/ui/Alert';
 import { ConfirmLeaveModal } from '../components/ConfirmLeaveModal';
 import { ExportCard } from '../components/ExportCard';

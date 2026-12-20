@@ -5,20 +5,30 @@ import {
   Download,
   Info,
   Minus,
+  Play,
 } from 'lucide-react';
 import { Button } from '@unbrn/ui/Button';
 import { Select } from '@unbrn/ui/Select';
-import { Switch } from '@unbrn/ui/Switch';
+import { Slider } from '@unbrn/ui/Slider';
+import { Switch } from '../components/Switch';
 import { Alert } from '@unbrn/ui/Alert';
 import {
   useSettings,
+  useBackground,
   BACKGROUND_OPTIONS,
   PLAIN_BACKGROUND,
   type ThumbnailMode,
 } from '../context/SettingsContext';
 import { clearAllToolChoices } from '../lib/toolChoices';
+import { playSwitchSound, previewChime } from '../lib/outputSound';
 import { usePwaInstall } from '../lib/pwaInstall';
 import { ALERT_THEMES } from '../lib/colorThemes';
+
+const soundPreviews = [
+  { label: 'Completion', play: previewChime },
+  { label: 'Switch on', play: () => playSwitchSound(true) },
+  { label: 'Switch off', play: () => playSwitchSound(false) },
+];
 
 export const Settings: React.FC = () => {
   const { settings, updateSetting, resetSettings, clearRecentTools } = useSettings();
@@ -58,6 +68,7 @@ export const Settings: React.FC = () => {
   };
 
   const isPlainActive = settings.backgroundImage === PLAIN_BACKGROUND;
+  const background = useBackground(settings);
 
   return (
     <div style={{ width: '100%', minHeight: '100vh', paddingBottom: '140px' }}>
@@ -84,7 +95,7 @@ export const Settings: React.FC = () => {
                   <h4>Background</h4>
                   <p>Choose a site background.</p>
                 </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14, width: '100%' }}>
+                <div className="background-options">
                   {BACKGROUND_OPTIONS.map((bg) => {
                     const isActive = settings.backgroundImage === bg.src;
                     return (
@@ -210,6 +221,24 @@ export const Settings: React.FC = () => {
                     </span>
                   </button>
                 </div>
+              </div>
+
+              <div className="settings-divider" />
+
+              <div className="settings-row">
+                <div className="settings-row-info">
+                  <h4><label htmlFor="animated-background">Animated background</label></h4>
+                  <p>{isPlainActive ? 'Choose a background to enable animation.'
+                    : background.paused ? 'Paused while reduced motion is enabled.'
+                    : 'Add gentle movement to the background.'}</p>
+                </div>
+                <Switch
+                  id="animated-background"
+                  disabled={isPlainActive || background.paused}
+                  checked={background.animated}
+                  onChange={(value: boolean) => updateSetting('animatedBackground', value)}
+                  accentColor="#ffffff"
+                />
               </div>
 
               <div className="settings-divider" />
@@ -348,6 +377,40 @@ export const Settings: React.FC = () => {
                   onChange={(v: boolean) => updateSetting('autoDownload', v)}
                   accentColor="#ffffff"
                 />
+              </div>
+
+              <div className="settings-divider" />
+
+              <div className="settings-row">
+                <div className="settings-row-info">
+                  <h4><label htmlFor="sound-effects">Sound Effect</label></h4>
+                  <p>Play switch clicks and completion chimes.</p>
+                </div>
+                <Switch
+                  id="sound-effects"
+                  checked={settings.soundEffects}
+                  onChange={(value: boolean) => updateSetting('soundEffects', value)}
+                  accentColor="#ffffff"
+                />
+              </div>
+
+              <div className="sound-previews" role="group" aria-label="Preview sound effects">
+                {soundPreviews.map(({ label, play }) => (
+                  <button key={label} type="button" className="sound-preview" onClick={play}
+                    aria-label={`Preview ${label.toLowerCase()} sound`}>
+                    <span className="sound-play" aria-hidden="true">
+                      <Play size={14} fill="currentColor" />
+                    </span>
+                    {label}
+                  </button>
+                ))}
+                <div className="sound-volume">
+                  <label htmlFor="sound-volume">Volume</label>
+                  <Slider id="sound-volume" min={0} max={100} step={1} size={1}
+                    accentColor="#ffffff" value={settings.soundVolume}
+                    onChange={(value: number) => updateSetting('soundVolume', value)} />
+                  <output htmlFor="sound-volume">{settings.soundVolume}%</output>
+                </div>
               </div>
 
               <div className="settings-divider" />

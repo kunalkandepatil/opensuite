@@ -1,0 +1,32 @@
+<svg id="motion" xmlns="http://www.w3.org/2000/svg" width="1920" height="900" viewBox="0 0 1920 900">
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      #motion:target > g > use { animation: foldMotion 12s ease-in-out infinite alternate; }
+      #motion:target > g > use:nth-of-type(even) { animation-delay: -8s; }
+    }
+    @keyframes foldMotion { to { transform: translateX(-90px); } }
+  </style>
+  <defs>
+    <linearGradient id="silk" x2="1" y2=".08">
+      <stop stop-color="#08080d"/>
+      <stop offset=".56" stop-color="#221f40"/>
+      <stop offset=".88" stop-color="#655c99"/>
+      <stop offset="1" stop-color="#cbbcff"/>
+    </linearGradient>
+    <linearGradient id="veil" x2=".1" y2="1">
+      <stop stop-color="#0a0910" stop-opacity="0"/>
+      <stop offset="1" stop-color="#090910"/>
+    </linearGradient>
+    <path id="fold" d="M0 -400H570C600 100 100 300 250 1000H-400Z" fill="url(#silk)"/>
+  </defs>
+  <rect width="1920" height="900" fill="#14121e"/>
+  <g transform="skewX(-19)">
+    <use href="#fold" x="1760"/>
+    <use href="#fold" x="1470" y="-115"/>
+    <use href="#fold" x="1150" y="-160"/>
+    <use href="#fold" x="790" y="36"/>
+    <use href="#fold" x="490" y="110"/>
+    <use href="#fold" x="60" y="-60"/>
+  </g>
+  <rect width="1920" height="900" fill="url(#veil)"/>
+</svg>
