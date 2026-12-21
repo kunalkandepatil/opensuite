@@ -319,6 +319,8 @@ button {
 
 .tool-card {
   position: relative;
+  color: inherit;
+  text-decoration: none;
   isolation: isolate;
   overflow: hidden;
   padding: 22px;

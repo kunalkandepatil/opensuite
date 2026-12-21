@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, History, ArrowUpRight, Lock } from 'lucide-react';
 import { DisabledTools } from '../core/extensions/toolAvailability';
 import { Select } from '@unbrn/ui/Select';
@@ -199,20 +199,9 @@ export const Home: React.FC = () => {
                 const reason = disabledTools.get(tool.id);
                 const catColor = CATEGORY_DEFINITIONS[tool.category].color;
 
-                return (
-                  <div
-                    key={tool.id}
-                    className="tool-card"
-                    style={{ '--card-accent': catColor } as React.CSSProperties}
-                    role="link"
-                    tabIndex={0}
-                    aria-disabled={!!reason}
-                    aria-label={reason ? tool.name + '. ' + reason : tool.name}
-                    onClick={reason ? undefined : () => handleToolClick(tool)}
-                    onKeyDown={event => {
-                      if (!reason && event.key === 'Enter') handleToolClick(tool);
-                    }}
-                  >
+                const cardStyle = { '--card-accent': catColor } as React.CSSProperties;
+                const content = (
+                  <>
                     {reason && <span className="tool-lock-overlay" aria-hidden="true">
                       <Lock size={20} style={{ color: catColor }} />
                       {reason}
@@ -231,7 +220,25 @@ export const Home: React.FC = () => {
                       <h3 className="tool-card-title">{tool.name}</h3>
                       <p className="tool-card-description">{tool.description}</p>
                     </div>
+                  </>
+                );
+
+                return reason ? (
+                  <div key={tool.id} className="tool-card" style={cardStyle} role="link"
+                    tabIndex={0} aria-disabled="true" aria-label={tool.name + '. ' + reason}>
+                    {content}
                   </div>
+                ) : (
+                  <Link key={tool.id} className="tool-card" style={cardStyle} to={tool.route}
+                    aria-label={tool.name}
+                    onClick={(event) => {
+                      if (!event.defaultPrevented && event.button === 0 &&
+                        !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                        addRecentTool(tool.id);
+                      }
+                    }}>
+                    {content}
+                  </Link>
                 );
               })}
             </section>
