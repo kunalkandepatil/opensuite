@@ -168,6 +168,26 @@ button {
   background: linear-gradient(#08080a18, #08080a44 36%, #08080a 94%);
 }
 
+img[src*="/aurora.svg"] + :is(.hero-scrim, .page-top-banner-scrim) { --glow-color: #8bffdd38; }
+img[src*="/ember.svg"] + :is(.hero-scrim, .page-top-banner-scrim) { --glow-color: #ffbc8738; }
+img[src*="/iris.svg"] + :is(.hero-scrim, .page-top-banner-scrim) { --glow-color: #d4b9ff38; }
+img[src*="/orbit.svg"] + :is(.hero-scrim, .page-top-banner-scrim) { --glow-color: #97beff38; }
+img[src*="/tide.svg"] + :is(.hero-scrim, .page-top-banner-scrim) { --glow-color: #9beeff38; }
+
+img + :is(.hero-scrim, .page-top-banner-scrim)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 52% 68% at 57% -18%, var(--glow-color, #d3e0ff38), transparent);
+}
+
+html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #ffffff0c, transparent 65%);
+}
+
 .hero-content {
   position: relative;
   text-align: center;
