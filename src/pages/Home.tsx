@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, History, ArrowUpRight, Lock } from 'lucide-react';
+import { Search, History, Pin, Lock } from 'lucide-react';
 import { DisabledTools } from '../core/extensions/toolAvailability';
 import { Select } from '@unbrn/ui/Select';
 import { Input } from '@unbrn/ui/Input';
@@ -18,12 +18,13 @@ export const Home: React.FC = () => {
   const navigate = useNavigate();
   const disabledTools = React.useContext(DisabledTools);
   const [searchParams, setSearchParams] = useSearchParams();
-  const { settings, addRecentTool } = useSettings();
+  const { settings, addRecentTool, updateSetting } = useSettings();
   const background = useBackground(settings);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<'ALL' | ToolCategoryId>('ALL');
   const [sharedFiles, setSharedFiles] = useState<File[]>([]);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const focusPin = useRef<string | null>(null);
   const scrollBehavior = settings.reduceMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ? 'instant' : 'smooth';
   const [playAnimation] = useState(() => !hasPlayedEntrance() && !searchParams.size);
@@ -79,6 +80,16 @@ export const Home: React.FC = () => {
       activeCategory === 'ALL' || tool.category === activeCategory;
     return matchesSearch && matchesCategory;
   });
+
+  const pinned = settings.pinnedTools
+    .map(id => filteredTools.find(tool => tool.id === id))
+    .filter((tool): tool is ToolDefinition => !!tool && !disabledTools.has(tool.id));
+  const groups = [
+    { id: 'pinned', label: 'Pinned tools', tools: pinned },
+    ...CATEGORY_LIST.map(({ id, label }) => ({
+      id, label, tools: filteredTools.filter(tool => tool.category === id && !pinned.includes(tool)),
+    })),
+  ];
 
   const categoryCounts: Record<string, number> = { ALL: TOOLS.length };
   for (const tool of TOOLS) {
@@ -189,8 +200,7 @@ export const Home: React.FC = () => {
           </span>
         )}
 
-        {CATEGORY_LIST.map(({ id, label }) => {
-          const tools = filteredTools.filter(tool => tool.category === id);
+        {groups.map(({ id, label, tools }) => {
           if (!tools.length) return null;
           return (
             <section className="tool-catalog-grid" key={id} aria-label={label}>
@@ -198,39 +208,61 @@ export const Home: React.FC = () => {
                 const Icon = tool.icon;
                 const reason = disabledTools.get(tool.id);
                 const catColor = CATEGORY_DEFINITIONS[tool.category].color;
+                const isPinned = pinned.includes(tool);
+                const pinLabel = (isPinned ? 'Unpin ' : 'Pin ') + tool.name;
 
                 return (
-                  <div
-                    key={tool.id}
-                    className="tool-card"
-                    style={{ '--card-accent': catColor } as React.CSSProperties}
-                    role="link"
-                    tabIndex={0}
-                    aria-disabled={!!reason}
-                    aria-label={reason ? tool.name + '. ' + reason : tool.name}
-                    onClick={reason ? undefined : () => handleToolClick(tool)}
-                    onKeyDown={event => {
-                      if (!reason && event.key === 'Enter') handleToolClick(tool);
-                    }}
-                  >
-                    {reason && <span className="tool-lock-overlay" aria-hidden="true">
-                      <Lock size={20} style={{ color: catColor }} />
-                      {reason}
-                    </span>}
-                    <div className="tool-card-identity" aria-hidden="true">
-                      <span className="tool-card-icon-container">
-                        <Icon style={{ width: 22, height: 22 }} />
-                      </span>
-                      <span className="tool-card-badge">
-                        <span className="tool-category-name">{label}</span>
+                  <div className="tool-card-slot" key={tool.id}>
+                    <div
+                      className="tool-card"
+                      style={{ '--card-accent': catColor } as React.CSSProperties}
+                      role="link"
+                      tabIndex={0}
+                      aria-disabled={!!reason}
+                      aria-label={reason ? tool.name + '. ' + reason : tool.name}
+                      onClick={reason ? undefined : () => handleToolClick(tool)}
+                      onKeyDown={event => {
+                        if (!reason && event.key === 'Enter') handleToolClick(tool);
+                      }}
+                    >
+                      {reason && <span className="tool-lock-overlay" aria-hidden="true">
+                        <Lock size={20} style={{ color: catColor }} />
+                        {reason}
+                      </span>}
+                      <div className="tool-card-identity" aria-hidden="true">
+                        <span className="tool-card-icon-container">
+                          <Icon style={{ width: 22, height: 22 }} />
+                        </span>
                         {reason && <span className="tool-disabled-hint">{reason}</span>}
-                        <ArrowUpRight size={16} />
-                      </span>
+                      </div>
+                      <div>
+                        <h3 className="tool-card-title">{tool.name}</h3>
+                        <p className="tool-card-description">{tool.description}</p>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="tool-card-title">{tool.name}</h3>
-                      <p className="tool-card-description">{tool.description}</p>
-                    </div>
+                    {!reason && (
+                      <button
+                        type="button"
+                        className="tool-pin"
+                        aria-label={'Pin ' + tool.name}
+                        aria-pressed={isPinned}
+                        title={pinLabel}
+                        ref={button => {
+                          if (button && focusPin.current === tool.id) {
+                            focusPin.current = null;
+                            button.focus();
+                          }
+                        }}
+                        onClick={event => {
+                          if (event.detail === 0) focusPin.current = tool.id;
+                          updateSetting('pinnedTools', isPinned
+                            ? settings.pinnedTools.filter(key => key !== tool.id)
+                            : [...settings.pinnedTools, tool.id]);
+                        }}
+                      >
+                        <Pin size={17} fill={isPinned ? 'currentColor' : 'none'} aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                 );
               })}

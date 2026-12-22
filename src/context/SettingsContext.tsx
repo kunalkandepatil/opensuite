@@ -26,6 +26,7 @@ export interface SettingsState {
   scrubMetadata: boolean;
   rememberRecentTools: boolean;
   recentTools: string[];
+  pinnedTools: string[];
   thumbnailMode: ThumbnailMode;
   rememberToolChoices: boolean;
 }
@@ -41,6 +42,7 @@ const defaultSettings: SettingsState = {
   scrubMetadata: true,
   rememberRecentTools: true,
   recentTools: [],
+  pinnedTools: [],
   thumbnailMode: 'auto',
   rememberToolChoices: true,
 };
@@ -135,6 +137,9 @@ function normalizeSettings(parsed: any): SettingsState {
       defaultSettings.rememberRecentTools
     ),
     recentTools: parsed?.rememberRecentTools === false ? [] : normalizeRecentTools(parsed?.recentTools),
+    pinnedTools: Array.isArray(parsed?.pinnedTools)
+      ? [...new Set<string>(parsed.pinnedTools.filter((id: unknown) => typeof id === 'string'))]
+      : [],
     thumbnailMode: normalizeThumbnailMode(parsed?.thumbnailMode),
     rememberToolChoices: normalizeBoolean(
       parsed?.rememberToolChoices,
