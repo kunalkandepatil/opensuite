@@ -345,6 +345,8 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
 
 .tool-card {
   position: relative;
+  color: inherit;
+  text-decoration: none;
   isolation: isolate;
   overflow: hidden;
   padding: 22px;

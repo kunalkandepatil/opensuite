@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, History, Pin, Lock } from 'lucide-react';
 import { DisabledTools } from '../core/extensions/toolAvailability';
 import { Select } from '@unbrn/ui/Select';
@@ -211,35 +211,45 @@ export const Home: React.FC = () => {
                 const isPinned = pinned.includes(tool);
                 const pinLabel = (isPinned ? 'Unpin ' : 'Pin ') + tool.name;
 
+                const cardStyle = { '--card-accent': catColor } as React.CSSProperties;
+                const content = (
+                  <>
+                    {reason && <span className="tool-lock-overlay" aria-hidden="true">
+                      <Lock size={20} style={{ color: catColor }} />
+                      {reason}
+                    </span>}
+                    <div className="tool-card-identity" aria-hidden="true">
+                      <span className="tool-card-icon-container">
+                        <Icon style={{ width: 22, height: 22 }} />
+                      </span>
+                      {reason && <span className="tool-disabled-hint">{reason}</span>}
+                    </div>
+                    <div>
+                      <h3 className="tool-card-title">{tool.name}</h3>
+                      <p className="tool-card-description">{tool.description}</p>
+                    </div>
+                  </>
+                );
+
                 return (
                   <div className="tool-card-slot" key={tool.id}>
-                    <div
-                      className="tool-card"
-                      style={{ '--card-accent': catColor } as React.CSSProperties}
-                      role="link"
-                      tabIndex={0}
-                      aria-disabled={!!reason}
-                      aria-label={reason ? tool.name + '. ' + reason : tool.name}
-                      onClick={reason ? undefined : () => handleToolClick(tool)}
-                      onKeyDown={event => {
-                        if (!reason && event.key === 'Enter') handleToolClick(tool);
-                      }}
-                    >
-                      {reason && <span className="tool-lock-overlay" aria-hidden="true">
-                        <Lock size={20} style={{ color: catColor }} />
-                        {reason}
-                      </span>}
-                      <div className="tool-card-identity" aria-hidden="true">
-                        <span className="tool-card-icon-container">
-                          <Icon style={{ width: 22, height: 22 }} />
-                        </span>
-                        {reason && <span className="tool-disabled-hint">{reason}</span>}
+                    {reason ? (
+                      <div className="tool-card" style={cardStyle} role="link"
+                        tabIndex={0} aria-disabled="true" aria-label={tool.name + '. ' + reason}>
+                        {content}
                       </div>
-                      <div>
-                        <h3 className="tool-card-title">{tool.name}</h3>
-                        <p className="tool-card-description">{tool.description}</p>
-                      </div>
-                    </div>
+                    ) : (
+                      <Link className="tool-card" style={cardStyle} to={tool.route}
+                        aria-label={tool.name}
+                        onClick={event => {
+                          if (!event.defaultPrevented && event.button === 0 &&
+                            !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                            addRecentTool(tool.id);
+                          }
+                        }}>
+                        {content}
+                      </Link>
+                    )}
                     {!reason && (
                       <button
                         type="button"
