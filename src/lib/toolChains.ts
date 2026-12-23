@@ -1,7 +1,7 @@
 import { extensions } from '../core/extensions/installed';
 import { getToolById } from '../registry/tools';
 import React from 'react';
-import { ArrowUpDown, Contrast, Crop, EyeOff, FileCode2, FileDown, FileImage, Layers, Lock, LockOpen, Merge, RotateCw, Split, Stamp } from 'lucide-react';
+import { ArrowUpDown, Contrast, Crop, EyeOff, FileCode2, FileDown, FileImage, Layers, Lock, LockOpen, Merge, RotateCw, Split, Stamp, Wrench } from 'lucide-react';
 import type { NavigateFunction } from 'react-router-dom';
 import type { ExportChainAction } from '../components/ExportCard';
 
@@ -18,6 +18,7 @@ export type PdfToolId =
   | 'grayscale-pdf'
   | 'crop-pdf'
   | 'flatten-pdf'
+  | 'repair-pdf'
   | 'images-to-pdf'
   | 'markdown-to-pdf';
 
@@ -29,6 +30,7 @@ interface ChainTargetMeta {
 }
 
 const TOOL_META: Record<PdfToolId, ChainTargetMeta> = {
+  'repair-pdf': { id: 'repair-pdf', label: 'Repair', path: '/pdf/repair-pdf', Icon: Wrench },
   'compress-pdf': { id: 'compress-pdf', label: 'Compress', path: '/pdf/compress-pdf', Icon: FileDown },
   'reorder-pdf': { id: 'reorder-pdf', label: 'Reorder', path: '/pdf/reorder-pdf', Icon: ArrowUpDown },
   'rotate-pdf': { id: 'rotate-pdf', label: 'Rotate', path: '/pdf/rotate-pdf', Icon: RotateCw },
@@ -41,7 +43,6 @@ const TOOL_META: Record<PdfToolId, ChainTargetMeta> = {
   'grayscale-pdf': { id: 'grayscale-pdf', label: 'Grayscale', path: '/pdf/grayscale-pdf', Icon: Contrast },
   'crop-pdf': { id: 'crop-pdf', label: 'Crop', path: '/pdf/crop-pdf', Icon: Crop },
   'flatten-pdf': { id: 'flatten-pdf', label: 'Flatten', path: '/pdf/flatten-pdf', Icon: Layers },
-  // Source-only meta (never a chain target: it takes images, not PDFs).
   'images-to-pdf': { id: 'images-to-pdf', label: 'Images to PDF', path: '/convert/images-to-pdf', Icon: FileImage },
   'markdown-to-pdf': { id: 'markdown-to-pdf', label: 'Markdown to PDF', path: '/convert/markdown-to-pdf', Icon: FileCode2 },
 };
@@ -52,7 +53,8 @@ const NEXT_TOOLS_BY_TOOL: Record<PdfToolId, PdfToolId[]> = {
   'compress-pdf': ['redact-pdf', 'protect-pdf', 'watermark-pdf', 'rotate-pdf', 'reorder-pdf', 'split-pdf', 'merge-pdf'],
   'reorder-pdf': ['compress-pdf', 'redact-pdf', 'watermark-pdf', 'rotate-pdf', 'split-pdf', 'protect-pdf', 'merge-pdf'],
   'rotate-pdf': ['compress-pdf', 'redact-pdf', 'watermark-pdf', 'reorder-pdf', 'split-pdf', 'protect-pdf'],
-  'unlock-pdf': ['compress-pdf', 'redact-pdf', 'watermark-pdf', 'rotate-pdf', 'reorder-pdf', 'split-pdf', 'protect-pdf', 'merge-pdf'],
+  'unlock-pdf': ['compress-pdf', 'redact-pdf', 'watermark-pdf', 'rotate-pdf', 'reorder-pdf', 'split-pdf', 'protect-pdf', 'merge-pdf', 'repair-pdf'],
+  'repair-pdf': ['reorder-pdf', 'compress-pdf', 'split-pdf', 'merge-pdf', 'rotate-pdf', 'protect-pdf'],
   'protect-pdf': ['unlock-pdf'],
   'watermark-pdf': ['compress-pdf', 'flatten-pdf', 'redact-pdf', 'protect-pdf', 'rotate-pdf', 'reorder-pdf', 'split-pdf'],
   'redact-pdf': ['compress-pdf', 'protect-pdf', 'watermark-pdf', 'crop-pdf', 'rotate-pdf', 'split-pdf'],
@@ -63,9 +65,6 @@ const NEXT_TOOLS_BY_TOOL: Record<PdfToolId, PdfToolId[]> = {
   'markdown-to-pdf': ['compress-pdf', 'protect-pdf', 'merge-pdf', 'split-pdf', 'watermark-pdf'],
 };
 
-/**
- * Builds 1-click "Continue in..." actions that forward the exported PDF directly to another tool.
- */
 export function buildPdfChainActions(
   currentTool: string,
   blob: Blob,

@@ -30,7 +30,7 @@ function runQpdfMain(qpdf: QpdfRuntime, args: string[]): number {
   try {
     return qpdf.callMain(args);
   } catch (err) {
-    // Reset singleton if WASM runtime trapped/aborted so future calls get a fresh instance
+    // Reset singleton if the WASM runtime trapped so future calls get a fresh instance.
     qpdfPromise = null;
     throw err;
   }
@@ -48,7 +48,31 @@ function safeUnlink(fs: QpdfFSWithIO, path: string) {
   try {
     fs.unlink(path);
   } catch {
-    // Ignore cleanup errors if file was never created
+  }
+}
+
+export async function rebuildPdf(bytes: Uint8Array) {
+  const qpdf = await getQpdf();
+  const { inputPath, outputPath } = makeTempPaths('repair');
+  try {
+    qpdf.FS.writeFile(inputPath, bytes);
+    const code = runQpdfMain(qpdf, [inputPath, outputPath]);
+    if (code !== 0 && code !== 3) return null;
+    return { bytes: qpdf.FS.readFile(outputPath), warnings: code === 3 };
+  } finally {
+    safeUnlink(qpdf.FS, inputPath);
+    safeUnlink(qpdf.FS, outputPath);
+  }
+}
+
+export async function checkRebuiltPdf(bytes: Uint8Array) {
+  const qpdf = await getQpdf();
+  const { inputPath } = makeTempPaths('check');
+  try {
+    qpdf.FS.writeFile(inputPath, bytes);
+    return runQpdfMain(qpdf, ['--check', inputPath]) === 0;
+  } finally {
+    safeUnlink(qpdf.FS, inputPath);
   }
 }
 
@@ -106,7 +130,7 @@ export async function protectPDFWithQpdfBytes(
     );
 
     const exitCode = runQpdfMain(qpdf, args);
-    // QPDF returns 0 on success and 3 when output succeeds with non-fatal warnings
+    // QPDF returns 0 on success and 3 when output succeeded with non-fatal warnings.
     if (exitCode !== 0 && exitCode !== 3) {
       throw new Error('Failed to encrypt the PDF. The file may already be password-protected.');
     }
@@ -148,6 +172,7 @@ export async function unlockPDFWithQpdfBytes(
     args.push('--decrypt', '--', inputPath, outputPath);
 
     const exitCode = runQpdfMain(qpdf, args);
+    // QPDF returns 0 on success and 3 when output succeeded with non-fatal warnings.
     if (exitCode !== 0 && exitCode !== 3) {
       throw new Error('WRONG_PASSWORD');
     }
@@ -174,17 +199,13 @@ export async function unlockPDFWithQpdf(
 
 export interface QpdfCompressOptions {
   linearize?: boolean;
-  compressionLevel?: number; // 1-9, default 9
-  objectStreams?: 'generate' | 'preserve' | 'disable'; // default 'generate'
+  compressionLevel?: number;
+  objectStreams?: 'generate' | 'preserve' | 'disable';
   removeUnreferencedResources?: 'auto' | 'yes' | 'no';
   coalesceContents?: boolean;
   externalizeInlineImages?: boolean;
 }
 
-/**
- * Losslessly recompresses all Flate streams, packs internal objects into object streams,
- * and regenerates cross-reference streams with maximum compression.
- */
 export async function compressPDFWithQpdfBytes(
   inputBytes: Uint8Array,
   options: QpdfCompressOptions = {}
@@ -221,7 +242,7 @@ export async function compressPDFWithQpdfBytes(
     args.push('--', inputPath, outputPath);
 
     const exitCode = runQpdfMain(qpdf, args);
-    // QPDF returns 0 on success and 3 when output succeeds with non-fatal warnings
+    // QPDF returns 0 on success and 3 when output succeeded with non-fatal warnings.
     if (exitCode !== 0 && exitCode !== 3) {
       throw new Error(`QPDF compression failed with exit code ${exitCode}`);
     }

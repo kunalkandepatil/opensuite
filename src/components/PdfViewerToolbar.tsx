@@ -1,199 +1,159 @@
-import React, { useState, useEffect } from 'react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  PanelLeft,
-  Scan,
-  MoveHorizontal,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react';
+import { Button, ButtonGroup } from '@unbrn/ui/Button';
+import { Tooltip } from '@unbrn/ui/Tooltip';
+import { createPortal } from 'react-dom';
+import { Input } from '@unbrn/ui/Input';
+import { useState, useRef, useEffect } from 'react';
+import { ChevronLeft, ChevronRight, Hand, Minus, MoveHorizontal, PanelLeft, Plus, Scan, Search, TextSelect, X } from 'lucide-react';
 
-import { CATEGORY_THEMES } from '../lib/colorThemes';
+function ToolButton(props: React.ComponentProps<typeof Button>) {
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const hide = () => setAnchor(null);
+  useEffect(() => {
+    if (!anchor) return;
+    const dismiss = (e: KeyboardEvent) => { if (e.key === 'Escape') hide(); };
+    window.addEventListener('keydown', dismiss, true);
+    window.addEventListener('resize', hide);
+    window.addEventListener('scroll', hide, true);
+    return () => {
+      window.removeEventListener('keydown', dismiss, true);
+      window.removeEventListener('resize', hide);
+      window.removeEventListener('scroll', hide, true);
+    };
+  }, [anchor]);
 
-export interface PdfPaginationProps {
-  pageCount: number;
-  activePage: number;
-  onPageChange: (page: number) => void;
+  const center = anchor ? anchor.left + anchor.width / 2 : 0;
+  const edge = props['aria-label'] === 'Toggle page thumbnails' ? 90 : 50;
+  const left = anchor ? Math.max(edge, Math.min(window.innerWidth - edge, center)) : 0;
+  return (
+    <>
+      <Button {...props}
+        onPointerEnter={(e: React.PointerEvent<HTMLButtonElement>) => { if (e.pointerType !== 'touch') setAnchor(e.currentTarget.getBoundingClientRect()); }}
+        onPointerLeave={hide} onPointerDown={hide}
+        onFocus={(e: React.FocusEvent<HTMLButtonElement>) => { if (e.currentTarget.matches(':focus-visible')) setAnchor(e.currentTarget.getBoundingClientRect()); }}
+        onBlur={hide} />
+      {anchor && !props.disabled && createPortal(
+        <Tooltip visible position="bottom" content={props['aria-label']} accentColor="#29292f"
+          styles={{
+            root: { position: 'fixed', top: anchor.bottom, left, height: 0, zIndex: 1000, pointerEvents: 'none' },
+            arrow: { left: 'calc(50% + ' + (center - left) + 'px)' },
+          }}>
+          <span />
+        </Tooltip>, document.body,
+      )}
+    </>
+  );
 }
 
-export const PdfPagination: React.FC<PdfPaginationProps> = ({
-  pageCount,
-  activePage,
-  onPageChange,
-}) => {
-  const [pageInputVal, setPageInputVal] = useState<string>(String(activePage));
-  const [isFocused, setIsFocused] = useState<boolean>(false);
-  const skipNextBlurCommitRef = React.useRef(false);
-
-  useEffect(() => {
-    if (!isFocused) {
-      setPageInputVal(String(activePage));
-    }
-  }, [activePage, isFocused]);
-
-  if (pageCount <= 1) return null;
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value.replace(/[^0-9]/g, '');
-    setPageInputVal(raw);
-  };
-
-  const commitValue = () => {
-    const parsed = parseInt(pageInputVal, 10);
-    if (!isNaN(parsed)) {
-      const clamped = Math.max(1, Math.min(pageCount, parsed));
-      onPageChange(clamped);
-      setPageInputVal(String(clamped));
-    } else {
-      setPageInputVal(String(activePage));
-    }
-  };
-
-  return (
-    <div className="watermark-toolbar-group">
-      <button type="button" disabled={activePage <= 1} onClick={() => onPageChange(activePage - 1)} aria-label="Previous page">
-        <ChevronLeft size={16} />
-      </button>
-      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '0 4px' }}>
-        <input
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          value={pageInputVal}
-          onFocus={(e) => {
-            setIsFocused(true);
-            e.target.select();
-          }}
-          onChange={handleInputChange}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              (e.target as HTMLInputElement).blur();
-            } else if (e.key === 'Escape') {
-              skipNextBlurCommitRef.current = true;
-              setPageInputVal(String(activePage));
-              (e.target as HTMLInputElement).blur();
-            }
-          }}
-          onBlur={() => {
-            setIsFocused(false);
-            if (skipNextBlurCommitRef.current) {
-              skipNextBlurCommitRef.current = false;
-              return;
-            }
-            commitValue();
-          }}
-          aria-label="Current page"
-          style={{
-            width: Math.max(18, String(pageCount).length * 8 + 4),
-            height: 22,
-            background: 'transparent',
-            borderRadius: 5,
-            border: 'none',
-            color: isFocused ? '#ffffff' : 'rgba(255, 255, 255, 0.85)',
-            fontSize: 12,
-            fontWeight: 500,
-            textAlign: 'center',
-            padding: 0,
-            outline: isFocused ? '1px solid var(--category-accent)' : 'none',
-            fontVariantNumeric: 'tabular-nums',
-            transition: 'color 0.15s ease',
-          }}
-        />
-        <span
-          style={{
-            fontSize: 12,
-            fontWeight: 500,
-            color: 'rgba(255, 255, 255, 0.45)',
-            fontVariantNumeric: 'tabular-nums',
-          }}
-        >
-          / {pageCount}
-        </span>
-      </div>
-      <button type="button" disabled={activePage >= pageCount} onClick={() => onPageChange(activePage + 1)} aria-label="Next page">
-        <ChevronRight size={16} />
-      </button>
-    </div>
-  );
-};
-
-export interface PdfViewerToolbarProps {
+interface Props {
+  accentColor: string;
   pageCount: number;
   activePage: number;
   onPageChange: (page: number) => void;
   zoom: number;
-  onZoomChange: (zoom: number | ((prev: number) => number)) => void;
-  minZoom?: number;
-  maxZoom?: number;
-  zoomStep?: number;
-  isTocOpen?: boolean;
-  onToggleToc?: () => void;
-  hasOutline?: boolean;
-  tocTitle?: string;
-  accentColor?: string;
-  leftSlot?: React.ReactNode;
-  rightSlot?: React.ReactNode;
+  onZoomChange: (zoom: number) => void;
+  minZoom: number;
+  maxZoom: number;
+  zoomStep: number;
+  isTocOpen: boolean;
+  onToggleToc: () => void;
   fitPage: boolean;
   onToggleFit: () => void;
+  pan: boolean;
+  togglePan: () => void;
+  selectText: boolean;
+  toggleSelectText: () => void;
+  query: string | null;
+  setQuery: (value: string | null) => void;
+  status: string;
+  canJump: boolean;
+  find: (direction: number) => void;
 }
 
-export const PdfViewerToolbar: React.FC<PdfViewerToolbarProps> = ({
-  pageCount,
-  activePage,
-  onPageChange,
-  zoom,
-  onZoomChange,
-  minZoom = 0.5,
-  maxZoom = 2.5,
-  zoomStep = 0.15,
-  isTocOpen,
-  onToggleToc,
-  hasOutline = false,
-  tocTitle,
-  accentColor = CATEGORY_THEMES.PDF,
-  leftSlot,
-  rightSlot,
-  fitPage,
-  onToggleFit,
-}) => {
+export function PdfViewerToolbar({
+  accentColor, pageCount, activePage, onPageChange, zoom, onZoomChange, minZoom, maxZoom, zoomStep,
+  isTocOpen, onToggleToc, fitPage, onToggleFit, pan, togglePan, selectText, toggleSelectText, query, setQuery, status, canJump, find,
+}: Props) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const adjust = (dir: number) => onZoomChange(Math.min(maxZoom, Math.max(minZoom, +(zoom + dir * zoomStep).toFixed(2))));
+  const fitLabel = fitPage ? 'Fit width' : 'Fit page';
+  const pageField = useRef<HTMLInputElement>(null);
+  const searchField = useRef<HTMLInputElement>(null);
+  const searching = query !== null;
+  useEffect(() => {
+    if (pageField.current) pageField.current.inputMode = 'numeric';
+  }, []);
+  useEffect(() => {
+    if (searching) searchField.current?.focus();
+  }, [searching]);
+
+  const toggle = (active: boolean) => ({
+    variant: 'duo' as const,
+    accentColor: active ? accentColor : '#ffffff',
+  });
+
   return (
-    <div className="watermark-viewer-topbar">
-      <div className="watermark-viewer-controls" style={{ ['--pdf-accent' as string]: accentColor }}>
+    <div className="pdf-bar">
+      <div className="watermark-viewer-controls" role="group" aria-label="PDF controls">
         <div className="pdf-tools-start">
-          {onToggleToc && (
-            <button type="button" className="pdf-panel-toggle" aria-pressed={isTocOpen}
-              aria-label="Toggle page thumbnails" title="Toggle page thumbnails" onClick={onToggleToc}>
-              <PanelLeft size={16} />
-              <span>{tocTitle || (hasOutline ? 'Contents' : 'Pages')}</span>
-            </button>
-          )}
-          {leftSlot}
+          <ToolButton size={2} {...toggle(isTocOpen)} className="pdf-panel-toggle" aria-pressed={isTocOpen}
+            aria-label="Toggle page thumbnails" onClick={onToggleToc}
+            icon={<PanelLeft size={20} />}>
+            <span className="pdf-pages-label">Pages</span>
+          </ToolButton>
+          <ToolButton size={2} {...toggle(searching)} aria-label="Find in PDF" aria-expanded={searching}
+            onClick={() => setQuery(searching ? null : '')} icon={<Search size={20} />} />
+          <ToolButton size={2} {...toggle(pan)} aria-label="Hand tool" aria-pressed={pan}
+            onClick={togglePan} icon={<Hand size={20} />} />
+          <ToolButton size={2} {...toggle(selectText)} aria-label="Select text" aria-pressed={selectText}
+            onClick={toggleSelectText} icon={<TextSelect size={20} />} />
+        </div>
+        <div className="watermark-toolbar-group pdf-pagination">
+          <ToolButton size={2} variant="ghost" disabled={activePage <= 1} onClick={() => onPageChange(activePage - 1)}
+            aria-label="Previous page" icon={<ChevronLeft size={20} />} />
+          <div className="pdf-page-position" onClick={() => pageField.current?.focus()} onFocus={() => pageField.current?.select()}
+            onBlur={() => { if (draft) onPageChange(Number(draft)); setDraft(null); }}
+            onKeyDown={e => {
+              if (e.key === 'Escape') { e.stopPropagation(); setDraft(null); }
+              if (e.key === 'Enter') pageField.current?.blur();
+            }}>
+            <Input ref={pageField} label="Current page" size={2} variant="filled"
+              style={{ width: Math.max(1, String(draft ?? activePage).length) + 0.5 + 'ch' }}
+              value={draft ?? activePage} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDraft(e.target.value.replace(/\D/g, ''))} />
+            <span>of {pageCount}</span>
+          </div>
+          <ToolButton size={2} variant="ghost" disabled={activePage >= pageCount} onClick={() => onPageChange(activePage + 1)}
+            aria-label="Next page" icon={<ChevronRight size={20} />} />
         </div>
         <div className="pdf-tools-end">
-          <PdfPagination pageCount={pageCount} activePage={activePage} onPageChange={onPageChange} />
-          <div className="watermark-toolbar-group">
-            <button type="button" disabled={zoom <= minZoom} aria-label="Zoom out" title="Zoom out"
-              onClick={() => onZoomChange(Math.max(minZoom, Number((zoom - zoomStep).toFixed(2))))}>
-              <ZoomOut size={16} />
-            </button>
-            <button type="button" className="pdf-zoom-value" title="Fit width" aria-label="Fit width"
-              onClick={() => onZoomChange(1)}>
+          <ButtonGroup variant="duo" accentColor="#ffffff" className="watermark-toolbar-group">
+            <ToolButton size={2} disabled={zoom <= minZoom} aria-label="Zoom out"
+              onClick={() => adjust(-1)} icon={<Minus size={19} />} />
+            <ToolButton size={2} className="pdf-zoom-value" aria-label="Fit width" onClick={() => onZoomChange(1)}>
               {Math.round(zoom * 100)}%
-            </button>
-            <button type="button" disabled={zoom >= maxZoom} aria-label="Zoom in" title="Zoom in"
-              onClick={() => onZoomChange(Math.min(maxZoom, Number((zoom + zoomStep).toFixed(2))))}>
-              <ZoomIn size={16} />
-            </button>
-          </div>
-          <button type="button" className="pdf-fit" onClick={onToggleFit} aria-pressed={fitPage}
-            aria-label={fitPage ? 'Return to fit width' : 'Fit page'} title={fitPage ? 'Fit width' : 'Fit page'}>
-            {fitPage ? <MoveHorizontal size={17} /> : <Scan size={17} />}
-          </button>
-          {rightSlot}
+            </ToolButton>
+            <ToolButton size={2} disabled={zoom >= maxZoom} aria-label="Zoom in"
+              onClick={() => adjust(1)} icon={<Plus size={19} />} />
+          </ButtonGroup>
+          <ToolButton size={2} {...toggle(fitPage)} onClick={onToggleFit} aria-pressed={fitPage} aria-label={fitLabel}
+            icon={fitPage ? <MoveHorizontal size={20} /> : <Scan size={20} />} />
         </div>
       </div>
+      {searching && (
+        <div className="pdf-find">
+          <div className="pdf-find-field" onKeyDown={e => {
+            if (e.key === 'Enter') find(e.shiftKey ? -1 : 1);
+            if (e.key === 'Escape') { e.stopPropagation(); setQuery(null); }
+          }}>
+            <Input ref={searchField} label="Find text" leftIcon={<Search size={19} />} fullWidth
+              variant="filled" size={2} placeholder="Find in PDF"
+              value={query} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)} />
+          </div>
+          <span role="status">{status}</span>
+          <ToolButton size={2} variant="ghost" disabled={!canJump} onClick={() => find(-1)} aria-label="Previous match" icon={<ChevronLeft size={19} />} />
+          <ToolButton size={2} variant="ghost" disabled={!canJump} onClick={() => find(1)} aria-label="Next match" icon={<ChevronRight size={19} />} />
+          <ToolButton size={2} variant="ghost" aria-label="Close search" onClick={() => setQuery(null)} icon={<X size={19} />} />
+        </div>
+      )}
     </div>
   );
-};
-
+}

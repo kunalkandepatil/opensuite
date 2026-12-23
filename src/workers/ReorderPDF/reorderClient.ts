@@ -16,9 +16,6 @@ const reorderWorkerClient = createWorkerClient<ReorderPDFRequest>(
 
 export const terminateReorderWorker = reorderWorkerClient.terminate;
 
-/**
- * Reorder, duplicate, remove pages, or insert blank pages in a PDF via Web Worker.
- */
 export async function reorderPDFWorker(
   file: File,
   pageSequence: (number | null)[],

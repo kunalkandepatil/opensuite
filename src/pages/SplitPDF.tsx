@@ -1,3 +1,4 @@
+import { PdfUploadAlert } from '../components/PdfUploadAlert';
 import { InlineAlert } from '../components/InlineAlert';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -9,15 +10,11 @@ import {
   FileText,
   Check,
   Split as SplitIcon,
-  AlertCircle,
-  LockOpen,
-  Info,
 } from 'lucide-react';
 import { UploadPage } from '../components/UploadPage';
 import { Button, ButtonGroup } from '@unbrn/ui/Button';
 import { Input } from '@unbrn/ui/Input';
 import { Switch } from '../components/Switch';
-import { Alert } from '@unbrn/ui/Alert';
 import { ConfirmLeaveModal } from '../components/ConfirmLeaveModal';
 import { ExportCard } from '../components/ExportCard';
 import { FileTypeIcon } from '../components/FileTypeIcon';
@@ -34,7 +31,7 @@ import { usePageSelection } from '../core/hooks/usePageSelection';
 import { useToolResult, downloadObjectUrl } from '../core/hooks/useToolResult';
 import { useToolChoicesPersistence } from '../core/hooks/useToolChoicesPersistence';
 import { loadToolChoices } from '../lib/toolChoices';
-import { ALERT_THEMES, CATEGORY_THEMES } from '../lib/colorThemes';
+import { CATEGORY_THEMES } from '../lib/colorThemes';
 
 type SplitStep = 'upload' | 'workspace' | 'download';
 type SplitMode = 'pages' | 'ranges';
@@ -86,7 +83,6 @@ export const SplitPDF: React.FC = () => {
     handleFileSelected,
     resetFile,
   } = useToolFile({
-    protectedActionLabel: 'splitting',
     loadThumbnails: true,
     uploadShortcutsEnabled: step === 'upload',
     onEscapeToHome: () => navigate('/'),
@@ -344,7 +340,6 @@ export const SplitPDF: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                /* Ranges Mode Options */
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
                   {renderRangeCards('desktop')}
 
@@ -542,40 +537,7 @@ export const SplitPDF: React.FC = () => {
           onFiles={files => handleFileSelected(files[0])}
           loading={isLoadingFile && "Loading pages to split..."}
         >
-          {uploadError && (
-            <Alert
-              variant="duo"
-              accentColor={uploadError.isProtected ? ALERT_THEMES.info.alert : ALERT_THEMES.error.alert}
-              icon={uploadError.isProtected ? <Info /> : <AlertCircle />}
-              title={uploadError.isProtected ? 'Protected PDF' : 'Cannot open PDF'}
-              description={uploadError.message}
-              actions={
-                uploadError.isProtected ? (
-                  <Button
-                    variant="duo"
-                    accentColor={ALERT_THEMES.info.button}
-                    size={1}
-                    icon={<LockOpen style={{ width: 14, height: 14 }} />}
-                    onClick={() =>
-                      navigate('/pdf/unlock-pdf', {
-                        state: uploadError.protectedFile ? { file: uploadError.protectedFile } : undefined,
-                      })
-                    }
-                  >
-                    Unlock PDF
-                  </Button>
-                ) : undefined
-              }
-              style={{ width: '100%' }}
-              styles={{
-                root: { padding: '12px 16px', borderRadius: 14 },
-                icon: { marginTop: 1 },
-                title: { fontSize: 13 },
-                description: { fontSize: 12 },
-                actions: { marginTop: 12, paddingTop: 12 },
-              }}
-            />
-          )}
+          {uploadError && <PdfUploadAlert error={uploadError} />}
         </UploadPage>
       )}
 

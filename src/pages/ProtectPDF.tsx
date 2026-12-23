@@ -1,3 +1,4 @@
+import { PdfUploadAlert } from '../components/PdfUploadAlert';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -6,11 +7,8 @@ import {
   Eye,
   EyeOff,
   AlertCircle,
-  LockOpen,
-  Info,
 } from 'lucide-react';
 import { UploadPage } from '../components/UploadPage';
-import { Button } from '@unbrn/ui/Button';
 import { Badge } from '@unbrn/ui/Badge';
 import { Input } from '@unbrn/ui/Input';
 import { Switch } from '../components/Switch';
@@ -46,7 +44,6 @@ interface ProtectOptions {
   encryption: 'aes256' | 'rc4128';
 }
 
-/** Remembered choices exclude both passwords — they are never saved. */
 interface RememberedProtectChoices {
   allowPrinting?: boolean;
   allowCopying?: boolean;
@@ -132,9 +129,6 @@ export const ProtectPDF: React.FC = () => {
     handleFileSelected,
     resetFile,
   } = useToolFile({
-    protectedActionLabel: 'adding new protection',
-    protectedMessage: (name) =>
-      `"${name}" is already password-protected. Unlock it first before adding new protection.`,
     uploadShortcutsEnabled: step === 'upload',
     onEscapeToHome: () => navigate('/'),
     onReady: () => {
@@ -147,7 +141,6 @@ export const ProtectPDF: React.FC = () => {
     resetFile();
     clearResult();
     setError(null);
-    // Clear passwords for the next file, keep permission/encryption choices.
     setOptions((prev) => ({ ...prev, openPassword: '', permissionsPassword: '' }));
     setStripMetadata(settings.scrubMetadata);
     setShowOpenPwd(false);
@@ -438,40 +431,7 @@ export const ProtectPDF: React.FC = () => {
           onFiles={files => handleFileSelected(files[0])}
           loading={isLoadingFile && "Inspecting PDF security..."}
         >
-          {uploadError && (
-            <Alert
-              variant="duo"
-              accentColor={uploadError.isProtected ? ALERT_THEMES.info.alert : ALERT_THEMES.error.alert}
-              icon={uploadError.isProtected ? <Info /> : <AlertCircle />}
-              title={uploadError.isProtected ? 'Protected PDF' : 'Cannot open PDF'}
-              description={uploadError.message}
-              actions={
-                uploadError.isProtected ? (
-                  <Button
-                    variant="duo"
-                    accentColor={ALERT_THEMES.info.button}
-                    size={1}
-                    icon={<LockOpen style={{ width: 14, height: 14 }} />}
-                    onClick={() =>
-                      navigate('/pdf/unlock-pdf', {
-                        state: uploadError.protectedFile ? { file: uploadError.protectedFile } : undefined,
-                      })
-                    }
-                  >
-                    Unlock PDF
-                  </Button>
-                ) : undefined
-              }
-              style={{ width: '100%' }}
-              styles={{
-                root: { padding: '12px 16px', borderRadius: 14 },
-                icon: { marginTop: 1 },
-                title: { fontSize: 13 },
-                description: { fontSize: 12 },
-                actions: { marginTop: 12, paddingTop: 12 },
-              }}
-            />
-          )}
+          {uploadError && <PdfUploadAlert error={uploadError} />}
         </UploadPage>
       )}
 

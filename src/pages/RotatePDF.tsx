@@ -1,3 +1,4 @@
+import { PdfUploadAlert } from '../components/PdfUploadAlert';
 import { InlineAlert } from '../components/InlineAlert';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -5,13 +6,9 @@ import {
   FileText,
   RotateCcw,
   RotateCw,
-  Info,
-  AlertCircle,
-  LockOpen,
 } from 'lucide-react';
 import { UploadPage } from '../components/UploadPage';
 import { Button } from '@unbrn/ui/Button';
-import { Alert } from '@unbrn/ui/Alert';
 import { ConfirmLeaveModal } from '../components/ConfirmLeaveModal';
 import { ExportCard } from '../components/ExportCard';
 import { WorkspaceSidebarHeader, WorkspaceSheetHeader } from '../components/WorkspaceHeader';
@@ -25,7 +22,7 @@ import { useToolFile } from '../core/hooks/useToolFile';
 import { useToolResult, downloadObjectUrl } from '../core/hooks/useToolResult';
 import { buildPdfChainActions } from '../lib/toolChains';
 import { rotatePDFWorker } from '../workers/RotatePDF/rotateClient';
-import { ALERT_THEMES, CATEGORY_THEMES } from '../lib/colorThemes';
+import { CATEGORY_THEMES } from '../lib/colorThemes';
 
 type RotateStep = 'upload' | 'workspace' | 'download';
 
@@ -58,8 +55,6 @@ export const RotatePDF: React.FC = () => {
     handleFileSelected,
     resetFile,
   } = useToolFile({
-    protectedActionLabel: 'rotating its pages',
-    protectedMessage: (name) => `"${name}" is password-protected. Unlock it first to rotate its pages.`,
     loadThumbnails: true,
     uploadShortcutsEnabled: step === 'upload',
     onEscapeToHome: () => navigate('/'),
@@ -258,40 +253,7 @@ export const RotatePDF: React.FC = () => {
           onFiles={files => handleFileSelected(files[0])}
           loading={isLoadingFile && "Loading pages to rotate..."}
         >
-          {uploadError && (
-            <Alert
-              variant="duo"
-              accentColor={uploadError.isProtected ? ALERT_THEMES.info.alert : ALERT_THEMES.error.alert}
-              icon={uploadError.isProtected ? <Info /> : <AlertCircle />}
-              title={uploadError.isProtected ? 'Protected PDF' : 'Cannot open PDF'}
-              description={uploadError.message}
-              actions={
-                uploadError.isProtected ? (
-                  <Button
-                    variant="duo"
-                    accentColor={ALERT_THEMES.info.button}
-                    size={1}
-                    icon={<LockOpen style={{ width: 14, height: 14 }} />}
-                    onClick={() =>
-                      navigate('/pdf/unlock-pdf', {
-                        state: uploadError.protectedFile ? { file: uploadError.protectedFile } : undefined,
-                      })
-                    }
-                  >
-                    Unlock PDF
-                  </Button>
-                ) : undefined
-              }
-              style={{ width: '100%' }}
-              styles={{
-                root: { padding: '12px 16px', borderRadius: 14 },
-                icon: { marginTop: 1 },
-                title: { fontSize: 13 },
-                description: { fontSize: 12 },
-                actions: { marginTop: 12, paddingTop: 12 },
-              }}
-            />
-          )}
+          {uploadError && <PdfUploadAlert error={uploadError} />}
         </UploadPage>
       )}
 

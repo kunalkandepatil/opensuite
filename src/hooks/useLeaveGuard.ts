@@ -1,24 +1,19 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { useBlocker } from 'react-router-dom';
+import { useBlocker, type Location } from 'react-router-dom';
 
-/**
- * Guards both in-app route navigation and browser reloads/tab close while `when` is true,
- * and unifies route-change confirmation with manual leave prompts (such as "Back to Upload").
- */
-export function useLeaveGuard(when: boolean, onManualConfirm: () => void) {
+export function useLeaveGuard(when: boolean, onManualConfirm: () => void, allowTransition?: (next: Location) => boolean) {
   const [manualOpen, setManualOpen] = useState(false);
   const onManualConfirmRef = useRef(onManualConfirm);
   onManualConfirmRef.current = onManualConfirm;
 
   const blocker = useBlocker(
     useCallback(
-      ({ currentLocation, nextLocation }: { currentLocation: { pathname: string }; nextLocation: { pathname: string } }) =>
-        when && currentLocation.pathname !== nextLocation.pathname,
-      [when]
+      ({ currentLocation, nextLocation }: { currentLocation: Location; nextLocation: Location }) =>
+        when && currentLocation.pathname !== nextLocation.pathname && !allowTransition?.(nextLocation),
+      [when, allowTransition]
     )
   );
 
-  // Release any active router blocker or manual modal if the guarded state ends externally.
   useEffect(() => {
     if (!when) {
       setManualOpen(false);

@@ -1,3 +1,4 @@
+import { PdfUploadAlert } from '../components/PdfUploadAlert';
 import { InlineAlert } from '../components/InlineAlert';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -5,7 +6,6 @@ import {
   FileText,
   Check,
   AlertCircle,
-  LockOpen,
 } from 'lucide-react';
 import { UploadPage } from '../components/UploadPage';
 import { Button, ButtonGroup } from '@unbrn/ui/Button';
@@ -91,7 +91,6 @@ export const PdfToImages: React.FC = () => {
     handleFileSelected,
     resetFile,
   } = useToolFile({
-    protectedActionLabel: 'converting',
     loadThumbnails: true,
     uploadShortcutsEnabled: step === 'upload',
     onEscapeToHome: () => navigate('/'),
@@ -375,32 +374,7 @@ export const PdfToImages: React.FC = () => {
           onFiles={files => handleFileSelected(files[0])}
           loading={isLoadingFile && "Preparing PDF pages..."}
         >
-          {uploadError && (
-            <div style={{ width: '100%', marginBottom: 16 }}>
-              <Alert
-                variant="duo"
-                accentColor={uploadError.isProtected ? ALERT_THEMES.warning.alert : ALERT_THEMES.error.alert}
-                title={uploadError.isProtected ? 'Password-Protected PDF' : 'Cannot Open PDF'}
-                description={uploadError.message}
-                icon={<AlertCircle style={{ width: 18, height: 18 }} />}
-                onClose={() => setUploadError(null)}
-                actions={
-                  uploadError.isProtected && uploadError.protectedFile ? (
-                    <Button
-                      variant="duo"
-                      size={1}
-                      accentColor={ALERT_THEMES.warning.alert}
-                      icon={<LockOpen style={{ width: 13, height: 13 }} />}
-                      onClick={() => navigate('/pdf/unlock-pdf', { state: { file: uploadError.protectedFile } })}
-                    >
-                      Unlock PDF
-                    </Button>
-                  ) : undefined
-                }
-                style={{ width: '100%' }}
-              />
-            </div>
-          )}
+          {uploadError && <PdfUploadAlert error={uploadError} onClose={() => setUploadError(null)} />}
         </UploadPage>
       )}
 

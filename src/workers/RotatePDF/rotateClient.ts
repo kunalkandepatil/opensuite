@@ -16,9 +16,6 @@ const rotateWorkerClient = createWorkerClient<RotatePDFRequest>(
 
 export const terminateRotateWorker = rotateWorkerClient.terminate;
 
-/**
- * Rotate individual pages (or all pages) in a PDF via Web Worker.
- */
 export async function rotatePDFWorker(
   file: File,
   rotations: Record<number, number>,

@@ -1,3 +1,4 @@
+import { PdfUploadAlert } from '../components/PdfUploadAlert';
 import { drawnBox, usePageBoxDrag } from '../hooks/usePageBoxDrag';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -152,8 +153,6 @@ export const RedactPDF: React.FC = () => {
     resetFile,
   } = useToolFile({
     skipPreview: true,
-    protectedActionLabel: 'redacting',
-    protectedMessage: () => 'This PDF is password-protected. Please unlock it with Unlock PDF first.',
     uploadShortcutsEnabled: step === 'upload',
     onEscapeToHome: () => navigate('/'),
     onReady: ({ file: readyFile }) => {
@@ -594,18 +593,7 @@ export const RedactPDF: React.FC = () => {
           onFiles={files => handleFileSelected(files[0])}
           loading={isLoadingFile && "Preparing PDF for redaction..."}
         >
-          {uploadError && (
-            <div style={{ width: '100%', marginBottom: 16 }}>
-              <Alert
-                variant="duo"
-                accentColor={ALERT_THEMES.error.alert}
-                title="Upload Error"
-                description={uploadError.message}
-                icon={<AlertCircle style={{ width: 18, height: 18 }} />}
-                onClose={() => setUploadError(null)}
-              />
-            </div>
-          )}
+          {uploadError && <PdfUploadAlert error={uploadError} onClose={() => setUploadError(null)} />}
         </UploadPage>
       )}
 

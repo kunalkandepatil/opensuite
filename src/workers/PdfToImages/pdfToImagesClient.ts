@@ -20,10 +20,6 @@ export interface PdfToImagesWorkerOptions {
   baseName?: string;
 }
 
-/**
- * Convert PDF pages to PNG/JPEG images in a Web Worker (pdf.js + OffscreenCanvas),
- * keeping the main thread free for UI updates.
- */
 export async function convertPdfToImagesWorker(
   file: File,
   pageNumbers: number[],

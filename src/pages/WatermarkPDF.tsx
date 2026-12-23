@@ -1,10 +1,9 @@
+import { PdfUploadAlert } from '../components/PdfUploadAlert';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as pdfjsLib from 'pdfjs-dist';
 import {
   AlertCircle,
-  Info,
-  LockOpen,
   Stamp,
   Grid,
   Trash2,
@@ -86,9 +85,6 @@ const PREVIEW_FONT_STACK: Record<WatermarkFontFamily, string> = {
   courier: '"Courier New", Courier, monospace',
 };
 
-/**
- * Parse 1-based range strings like "1-3, 5, 7-9" into sorted unique 0-based page indices.
- */
 function parsePageRanges(rangeText: string, pageCount: number): number[] {
   const indices = new Set<number>();
   const parts = rangeText.split(',').map((s) => s.trim()).filter(Boolean);
@@ -137,8 +133,6 @@ export const WatermarkPDF: React.FC = () => {
   const [showMobileOptions, setShowMobileOptions] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Watermark configuration (reusable choices remembered across visits;
-  // the image file itself is never saved)
   const [rememberedChoices] = useState(
     () => loadToolChoices<RememberedWatermarkChoices>('watermark-pdf')
   );
@@ -161,7 +155,7 @@ export const WatermarkPDF: React.FC = () => {
   const [imageScale, setImageScale] = useState(
     rememberChoices ? (rememberedChoices.imageScale ?? 35) : 35
   );
-  const [opacity, setOpacity] = useState(rememberChoices ? (rememberedChoices.opacity ?? 25) : 25); // percentage 5-100
+  const [opacity, setOpacity] = useState(rememberChoices ? (rememberedChoices.opacity ?? 25) : 25);
   const [rotation, setRotation] = useState(
     rememberChoices ? (rememberedChoices.rotation ?? -45) : -45
   );
@@ -194,9 +188,6 @@ export const WatermarkPDF: React.FC = () => {
     resetFile,
   } = useToolFile({
     skipPreview: true,
-    protectedActionLabel: 'adding a watermark',
-    protectedMessage: (name) =>
-      `"${name}" is password-protected. Unlock it first to add a watermark.`,
     uploadShortcutsEnabled: step === 'upload',
     onEscapeToHome: () => navigate('/'),
     onReady: ({ file: readyFile, pageCount: count }) => {
@@ -1004,40 +995,7 @@ export const WatermarkPDF: React.FC = () => {
           onFiles={files => handleFileSelected(files[0])}
           loading={isLoadingFile && "Preparing PDF for watermark..."}
         >
-          {uploadError && (
-            <Alert
-              variant="duo"
-              accentColor={uploadError.isProtected ? ALERT_THEMES.info.alert : ALERT_THEMES.error.alert}
-              icon={uploadError.isProtected ? <Info /> : <AlertCircle />}
-              title={uploadError.isProtected ? 'Protected PDF' : 'Cannot open PDF'}
-              description={uploadError.message}
-              actions={
-                uploadError.isProtected ? (
-                  <Button
-                    variant="duo"
-                    accentColor={ALERT_THEMES.info.button}
-                    size={1}
-                    icon={<LockOpen style={{ width: 14, height: 14 }} />}
-                    onClick={() =>
-                      navigate('/pdf/unlock-pdf', {
-                        state: uploadError.protectedFile ? { file: uploadError.protectedFile } : undefined,
-                      })
-                    }
-                  >
-                    Unlock PDF
-                  </Button>
-                ) : undefined
-              }
-              style={{ width: '100%' }}
-              styles={{
-                root: { padding: '12px 16px', borderRadius: 14 },
-                icon: { marginTop: 1 },
-                title: { fontSize: 13 },
-                description: { fontSize: 12 },
-                actions: { marginTop: 12, paddingTop: 12 },
-              }}
-            />
-          )}
+          {uploadError && <PdfUploadAlert error={uploadError} />}
         </UploadPage>
       )}
 

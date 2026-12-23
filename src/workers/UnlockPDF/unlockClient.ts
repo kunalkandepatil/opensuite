@@ -8,9 +8,6 @@ const unlockWorkerClient = createWorkerClient<UnlockPDFRequest>(
 
 export const terminateUnlockWorker = unlockWorkerClient.terminate;
 
-/**
- * Decrypt a password-protected PDF in the dedicated Unlock Web Worker using QPDF WASM.
- */
 export async function unlockPDFWorker(
   file: File,
   password: string,

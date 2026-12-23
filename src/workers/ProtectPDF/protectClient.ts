@@ -9,9 +9,6 @@ const protectWorkerClient = createWorkerClient<ProtectPDFRequest>(
 
 export const terminateProtectWorker = protectWorkerClient.terminate;
 
-/**
- * Encrypt a PDF in the dedicated Protect Web Worker using QPDF WASM.
- */
 export async function protectPDFWorker(
   file: File,
   options: QpdfProtectOptions,

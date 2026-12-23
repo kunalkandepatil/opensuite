@@ -85,7 +85,6 @@ button {
   cursor: pointer;
 }
 
-/* Layout & Containers */
 .app-container {
   min-height: 100vh;
   display: flex;
@@ -132,7 +131,6 @@ button {
       var(--background-neutral-ink) 100%);
 }
 
-/* Home hero */
 .hero-section {
   position: relative;
   width: 100%;
@@ -212,7 +210,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
 
 .hero-promise strong { color: white; }
 
-/* Tool discovery */
 .home-tools-container {
   scroll-margin-top: 40px;
   width: 100%;
@@ -317,7 +314,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   .home-search-wrapper { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 }
 
-/* Tool Catalog Grid */
 .tool-catalog-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -544,7 +540,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   .tool-disabled-hint { display: inline; color: #eee; }
 }
 
-/* Local Processing Note */
 .local-processing-note {
   display: flex;
   align-items: center;
@@ -562,7 +557,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   flex-shrink: 0;
 }
 
-/* Floating Navigation Dock */
 .floating-nav-wrapper {
   --dock-height: 71px;
   position: fixed;
@@ -580,6 +574,14 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   pointer-events: none;
 }
 
+.floating-nav-container,
+.mobile-options-circle-btn {
+  background: rgba(18, 18, 22, 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
 .floating-nav-container {
   pointer-events: auto;
   position: relative;
@@ -587,10 +589,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   height: var(--dock-height);
   padding: 7px 9px;
   border-radius: 999px;
-  background: linear-gradient(145deg, #202025ee, #101014f5);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid #ffffff1c;
   box-shadow: inset 0 1px #ffffff09, 0 8px 28px #0005;
 }
 
@@ -598,7 +596,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   display: contents;
 }
 
-/* Mobile Options Floating Circle Button */
 .mobile-options-circle-btn {
   display: none !important;
 }
@@ -611,10 +608,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
     width: var(--dock-height);
     height: var(--dock-height);
     border-radius: 50%;
-    background: rgba(18, 18, 22, 0.7);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
     color: rgba(255, 255, 255, 0.65);
     cursor: pointer;
     text-decoration: none;
@@ -688,7 +681,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   .floating-nav-btn, .floating-nav-indicator { width: 66px; }
 }
 
-/* Shared workspace styles */
 .workflow-page-header {
   width: 100%;
   text-align: center;
@@ -747,7 +739,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   }
 }
 
-/* Workspace layout */
 .workspace-container {
   position: fixed;
   inset: 0;
@@ -950,7 +941,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   scrollbar-width: thin;
 }
 
-/* Workspace top bar actions */
 .workspace-top-actions {
   display: flex;
   align-items: center;
@@ -964,7 +954,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   }
 }
 
-/* Mobile options trigger button */
 .mobile-options-btn {
   display: none !important;
 }
@@ -975,7 +964,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   }
 }
 
-/* Mobile Bottom Sheet Modal */
 .mobile-sheet-backdrop {
   position: fixed;
   inset: 0;
@@ -1255,7 +1243,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   }
 }
 
-/* Pages Mode Grid Layout */
 .pages-workspace-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, 190px);
@@ -1270,7 +1257,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   }
 }
 
-/* Ranges View */
 .ranges-workspace-grid {
   --range-card-width: 190px;
   --range-gap: 12px;
@@ -1393,7 +1379,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   }
 }
 
-/* Merge Card Top Header Elements */
 .merge-card-number-pill {
   position: absolute;
   bottom: 10px;
@@ -1541,7 +1526,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   color: var(--category-accent, #B23A3A);
 }
 
-/* Settings Page Wrapper */
 .settings-page-wrapper {
   width: 100%;
   max-width: 1040px;
@@ -1561,7 +1545,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   }
 }
 
-/* Settings 2-column layout */
 .settings-page-wrapper .workflow-subheading {
   color: #ffffffcb;
   text-shadow: 0 1px 8px #0008;
@@ -1826,107 +1809,12 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   background: rgba(255, 255, 255, 0.06);
 }
 
-/* PDF viewer and thumbnails */
 .watermark-viewer-main {
   min-width: 0;
   padding: 0 !important;
   overflow: hidden !important;
   justify-content: flex-start !important;
   gap: 0;
-}
-
-.watermark-viewer-topbar {
-  --viewer-spacing: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-shrink: 0;
-  padding: var(--viewer-spacing);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  background: #09090c;
-  min-height: 52px;
-}
-
-.watermark-viewer-controls {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  gap: 8px;
-  font-variant-numeric: tabular-nums;
-}
-
-.pdf-tools-start, .pdf-tools-end, .watermark-toolbar-group {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--viewer-spacing);
-}
-
-.watermark-viewer-controls button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 8px;
-  color: #c5c5ce;
-  background: transparent;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.watermark-viewer-controls button:hover:not(:disabled) {
-  background: #ffffff12;
-  color: white;
-}
-
-.watermark-viewer-controls button:disabled {
-  opacity: 0.32;
-  cursor: default;
-}
-
-.watermark-viewer-controls .pdf-panel-toggle {
-  padding: 0 10px;
-  height: 34px;
-  font-weight: 600;
-}
-
-.watermark-viewer-controls button[aria-pressed=true] {
-  color: color-mix(in srgb, var(--pdf-accent) 38%, white);
-  background: color-mix(in srgb, var(--pdf-accent) 20%, transparent);
-}
-
-.watermark-viewer-controls .pdf-zoom-value {
-  min-width: 44px;
-  font-weight: 600;
-}
-
-.watermark-toolbar-group,
-.watermark-viewer-controls .pdf-fit {
-  gap: 1px;
-  padding: 2px;
-  border-radius: 10px;
-  background: #ffffff08;
-  border: 1px solid #ffffff10;
-}
-
-.watermark-viewer-controls .pdf-fit {
-  height: 36px;
-  aspect-ratio: 1;
-}
-
-@media (max-width: 640px) {
-  .pdf-panel-toggle span { display: none; }
-  .watermark-viewer-controls button { min-width: 26px; padding: 0 3px; }
-  .watermark-viewer-controls .pdf-panel-toggle { padding: 0 5px; }
-}
-
-@media (max-width: 365px) {
-  .pdf-tools-end .pdf-fit { display: none; }
 }
 
 .watermark-toolbar-label {
@@ -2233,7 +2121,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   display: block;
 }
 
-/* pdf.js selectable text layer */
 .watermark-canvas-sheet .textLayer {
   position: absolute;
   text-align: initial;
@@ -2327,20 +2214,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
     overflow: hidden !important;
   }
 
-  .watermark-viewer-topbar {
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 40;
-    flex-shrink: 0 !important;
-    min-height: 48px;
-    flex-wrap: nowrap;
-    gap: 8px;
-  }
-
-  .watermark-viewer-controls {
-    flex-wrap: nowrap;
-    gap: 6px;
-  }
 
   .watermark-viewer-body {
     position: relative;
@@ -2435,7 +2308,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
     max-height: none;
     padding: 12px 10px calc(130px + env(safe-area-inset-bottom, 0px));
     border-radius: 0;
-    /* Skip the dot grid on mobile to reduce painting. */
     background: #111116;
     background-image: none;
   }
@@ -2458,15 +2330,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
 }
 
 @media (max-width: 640px) {
-  .watermark-viewer-topbar {
-    --viewer-spacing: 7px;
-    min-height: 44px;
-  }
-
-  .watermark-toolbar-group {
-    gap: 1px;
-    padding: 2px;
-  }
 
   .watermark-toolbar-label {
     padding: 0 6px;
@@ -2478,7 +2341,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   }
 }
 
-/* Redaction Canvas Overlays */
 .crop-guides {
   position: absolute;
   inset: 0;
@@ -2579,7 +2441,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   display: none;
 }
 
-/* Keep variant colors, gradients and interaction states under unbrn UI's control. */
 :where(html:not(.glass-off)) {
   body :is(.unbrn-input-container, .unbrn-textarea-container, .unbrn-select-trigger,
     .unbrn-btn-filled, .unbrn-btn-duo, .unbrn-btn-outlined, .unbrn-switch-track):not(:where(.discovery-glass)) {
@@ -2590,7 +2451,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
 
   .recent-tools button,
   .sound-play,
-  .watermark-viewer-controls :is(.watermark-toolbar-group, .pdf-panel-toggle, .pdf-fit),
   .workspace-sheet-heading button,
   .merge-card-actions :is(.merge-card-action-btn, .merge-card-delete-btn) {
     background-image: linear-gradient(160deg, #ffffff1a, transparent 75%);
@@ -2627,7 +2487,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   background: #28282d;
   box-shadow: none;
 }
-/* Motion follows mounted views so lazy routes animate when their content is ready. */
 @keyframes suite-reveal {
   from { opacity: 0; translate: 0 var(--rise, 10px); }
   to { opacity: 1; translate: 0 0; }

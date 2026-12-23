@@ -1,3 +1,4 @@
+import { PdfUploadAlert } from '../components/PdfUploadAlert';
 import { InlineAlert } from '../components/InlineAlert';
 import { drawnBox, usePageBoxDrag } from '../hooks/usePageBoxDrag';
 import React, { useState, useEffect, useRef } from 'react';
@@ -325,8 +326,6 @@ export const CropPDF: React.FC = () => {
     resetFile,
   } = useToolFile({
     skipPreview: true,
-    protectedActionLabel: 'cropping',
-    protectedMessage: () => 'This PDF is password-protected. Please unlock it with Unlock PDF first.',
     uploadShortcutsEnabled: step === 'upload',
     onEscapeToHome: () => navigate('/'),
     onReady: ({ file: readyFile }) => {
@@ -764,18 +763,7 @@ export const CropPDF: React.FC = () => {
           onFiles={files => handleFileSelected(files[0])}
           loading={isLoadingFile && "Preparing PDF to crop..."}
         >
-          {uploadError && (
-            <div style={{ width: '100%', marginBottom: 16 }}>
-              <Alert
-                variant="duo"
-                color={ALERT_THEMES.error.alert}
-                title="Cannot Open PDF"
-                description={uploadError.message}
-                icon={<AlertCircle style={{ width: 18, height: 18 }} />}
-                onClose={() => setUploadError(null)}
-              />
-            </div>
-          )}
+          {uploadError && <PdfUploadAlert error={uploadError} onClose={() => setUploadError(null)} />}
         </UploadPage>
       )}
 

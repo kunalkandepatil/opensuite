@@ -1,5 +1,8 @@
+import { getToolByRoute } from '../registry/tools';
+import type { PdfReturn } from '../lib/pdfRecovery';
+import { PdfUploadAlert } from '../components/PdfUploadAlert';
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   FileText,
   Check,
@@ -66,6 +69,8 @@ async function unlockPDF(file: File, password: string, scrubMetadata = false): P
 
 export const UnlockPDF: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = useRef<(PdfReturn & { source: File }) | undefined>(undefined);
   const { settings } = useSettings();
 
   const [step, setStep] = useState<UnlockStep>('upload');
@@ -89,7 +94,9 @@ export const UnlockPDF: React.FC = () => {
     isLeaveConfirmOpen,
     handleLeaveCancel,
     handleLeaveConfirm,
-  } = useLeaveGuard(step === 'configure', () => handleReset());
+  } = useLeaveGuard(step === 'configure', () => handleReset(), next =>
+    next.pathname === returnTo.current?.path && next.state?.file instanceof File
+  );
   const { result, setResult, clearResult } = useToolResult<UnlockResult>();
   const {
     file,
@@ -100,7 +107,6 @@ export const UnlockPDF: React.FC = () => {
     handleFileSelected,
     resetFile,
   } = useToolFile({
-    protectedActionLabel: 'unlocking',
     allowEncrypted: true,
     uploadShortcutsEnabled: step === 'upload',
     onEscapeToHome: () => navigate('/'),
@@ -124,6 +130,7 @@ export const UnlockPDF: React.FC = () => {
   });
 
   const handleReset = () => {
+    returnTo.current = undefined;
     resetFile();
     clearResult();
     activeFileRef.current = null;
@@ -146,6 +153,9 @@ export const UnlockPDF: React.FC = () => {
   }, [showMobileOptions, isLeaveConfirmOpen]);
 
   useIncomingFile((incoming) => {
+    const target = location.state?.pdfReturn as PdfReturn | undefined;
+    returnTo.current = target && target.path !== location.pathname && getToolByRoute(target.path)
+      ? { ...target, source: incoming } : undefined;
     handleFileSelected(incoming);
   });
 
@@ -157,14 +167,18 @@ export const UnlockPDF: React.FC = () => {
     try {
       const pdfBytes = await unlockPDF(file, password, settings.scrubMetadata);
       const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-      const url = URL.createObjectURL(blob);
-      if (!isMountedRef.current) {
-        URL.revokeObjectURL(url);
-        return;
-      }
+      if (!isMountedRef.current || activeFileRef.current !== file) return;
       const base = file.name.replace(/\.[^/.]+$/, '');
       const filename = `${base}-unlocked.pdf`;
 
+      const target = returnTo.current;
+      if (target?.source === file) {
+        const unlocked = new File([blob], filename, { type: blob.type });
+        navigate(target.path, { replace: true, state: { file: unlocked, mergeResume: target.merge } });
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
       setResult({
         blob,
         url,
@@ -400,22 +414,7 @@ export const UnlockPDF: React.FC = () => {
           onFiles={files => handleFileSelected(files[0])}
           loading={isLoadingFile && "Checking PDF encryption..."}
         >
-          {uploadError && (
-            <Alert
-              variant="duo"
-              accentColor={ALERT_THEMES.error.alert}
-              icon={<AlertCircle />}
-              title="Cannot open PDF"
-              description={uploadError.message}
-              style={{ width: '100%' }}
-              styles={{
-                root: { padding: '12px 16px', borderRadius: 14 },
-                icon: { marginTop: 1 },
-                title: { fontSize: 13 },
-                description: { fontSize: 12 },
-              }}
-            />
-          )}
+          {uploadError && <PdfUploadAlert error={uploadError} />}
         </UploadPage>
       )}
 

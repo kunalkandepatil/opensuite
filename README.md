@@ -72,6 +72,7 @@ OpenSuite processes files in your browser. Choose a tool, add your files, and do
 | <img src="docs/icons/Contrast.svg" width="36" height="36" alt=""> | **Grayscale PDF** | Convert color PDF pages to grayscale or crisp black and white. |
 | <img src="docs/icons/Crop.svg" width="36" height="36" alt=""> | **Crop PDF** | Trim unwanted margins and adjust the visible page area. |
 | <img src="docs/icons/Layers.svg" width="36" height="36" alt=""> | **Flatten PDF** | Merge interactive forms and annotations into static, read-only pages. |
+| <img src="docs/icons/Wrench.svg" width="36" height="36" alt=""> | **Repair PDF** | Rebuild damaged PDF structures and recover readable pages locally. |
 
 ### Conversion tools
 

@@ -27,10 +27,6 @@ export interface ImagesToPdfWorkerInput {
   rotation?: number;
 }
 
-/**
- * Combine images into a single PDF in a Web Worker, keeping decoding and
- * embedding off the main thread.
- */
 export async function convertImagesToPdfWorker(
   files: ImagesToPdfWorkerInput[],
   options: ImagesToPdfWorkerOptions,

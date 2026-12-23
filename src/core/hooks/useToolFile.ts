@@ -1,3 +1,5 @@
+import { DamagedPdfError } from '../../lib/pdfRecovery';
+import { usePdfUploadShortcuts } from '../../hooks/usePdfUploadShortcuts';
 import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '../../context/SettingsContext';
 
@@ -12,34 +14,26 @@ export interface ToolFileReadyInfo {
 
 export interface ToolUploadError {
   message: string;
-  isProtected?: boolean;
   protectedFile?: File;
+  damagedFile?: File;
+}
+
+export function protectedPdfError(file: File): ToolUploadError {
+  return {
+    message: `"${file.name}" is password-protected and must be unlocked first.`,
+    protectedFile: file,
+  };
 }
 
 interface UseToolFileOptions {
-  /** Verb phrase used in the protected-PDF message, e.g. "splitting" -> "Unlock it before splitting." */
-  protectedActionLabel: string;
-  /** Optional exact protected-PDF message override (receives the file name). */
-  protectedMessage?: (fileName: string) => string;
-  /** When true, encrypted files pass through to `onReady` instead of bouncing to Unlock. */
   allowEncrypted?: boolean;
-  /** Stream-rendered page thumbnails for page-selection tools. */
   loadThumbnails?: boolean;
-  /** Full-page viewers render the PDF themselves. */
   skipPreview?: boolean;
-  /** Called after a file passes inspection, before thumbnails stream in. */
   onReady?: (info: ToolFileReadyInfo) => void;
-  /** Register paste-to-open and Escape-to-home while true (the upload step). */
   uploadShortcutsEnabled?: boolean;
-  /** Escape key handler target (usually navigate('/')). */
   onEscapeToHome?: () => void;
 }
 
-/**
- * Shared single-file intake for tool pages: validation, inspection, the
- * protected-PDF bounce, optional streamed thumbnails, paste/Escape shortcuts,
- * and stale-load guards. Owns file/pageCount/preview/thumbnails/uploadError.
- */
 export function useToolFile(options: UseToolFileOptions) {
   const { settings } = useSettings();
   const [file, setFile] = useState<File | null>(null);
@@ -54,10 +48,6 @@ export function useToolFile(options: UseToolFileOptions) {
   const loadingRef = useRef(false);
   const onReadyRef = useRef(options.onReady);
   onReadyRef.current = options.onReady;
-  const protectedActionLabelRef = useRef(options.protectedActionLabel);
-  protectedActionLabelRef.current = options.protectedActionLabel;
-  const protectedMessageRef = useRef(options.protectedMessage);
-  protectedMessageRef.current = options.protectedMessage;
   const allowEncryptedRef = useRef(options.allowEncrypted);
   allowEncryptedRef.current = options.allowEncrypted;
   const loadThumbnailsRef = useRef(options.loadThumbnails);
@@ -94,19 +84,12 @@ export function useToolFile(options: UseToolFileOptions) {
       if (isStale()) return;
 
       if (isEncrypted && !allowEncryptedRef.current) {
-        setUploadError({
-          message:
-            protectedMessageRef.current?.(incomingFile.name) ??
-            `"${incomingFile.name}" is password-protected. Unlock it before ${protectedActionLabelRef.current}.`,
-          isProtected: true,
-          protectedFile: incomingFile,
-        });
+        setUploadError(protectedPdfError(incomingFile));
         return;
       }
-      // Encrypted files may report 0 pages from the inspector (page tree is
-      // encrypted) — tools that allow them (Unlock) handle the real count later.
+      // Encrypted files may report 0 pages (encrypted page tree); tools with allowEncrypted handle the count later.
       if (count <= 0 && !(allowEncryptedRef.current && isEncrypted)) {
-        setUploadError({ message: `Could not open "${incomingFile.name}". The file appears to be corrupted.` });
+        setUploadError(new DamagedPdfError(incomingFile));
         return;
       }
 
@@ -136,14 +119,12 @@ export function useToolFile(options: UseToolFileOptions) {
           urls[index] = url;
           pending = true;
           if (!nextUpdate) {
-            // Show the first batch immediately, then limit grid updates on long documents.
             nextUpdate = window.setTimeout(() => {
               nextUpdate = 0;
               flush();
             }, firstBatch ? 0 : 100);
           }
         }, undefined, isStale, compact ? 200 : undefined).catch(() => {
-          // Page controls remain usable without previews.
         }).finally(() => {
           window.clearTimeout(nextUpdate);
           flush();
@@ -151,7 +132,7 @@ export function useToolFile(options: UseToolFileOptions) {
       }
     } catch (err) {
       if (isStale()) return;
-      setUploadError({
+      setUploadError(err instanceof DamagedPdfError ? err : {
         message:
           err instanceof Error
             ? err.message
@@ -165,40 +146,7 @@ export function useToolFile(options: UseToolFileOptions) {
     }
   };
 
-  const handleFileSelectedRef = useRef(handleFileSelected);
-  handleFileSelectedRef.current = handleFileSelected;
-  const onEscapeRef = useRef(options.onEscapeToHome);
-  onEscapeRef.current = options.onEscapeToHome;
-
-  useEffect(() => {
-    if (!options.uploadShortcutsEnabled) return;
-
-    const handlePaste = (e: ClipboardEvent) => {
-      const items = e.clipboardData?.files;
-      if (items && items.length > 0) {
-        const pdfFile = Array.from(items).find(
-          (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
-        );
-        if (pdfFile) {
-          e.preventDefault();
-          void handleFileSelectedRef.current(pdfFile);
-        }
-      }
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) {
-        onEscapeRef.current?.();
-      }
-    };
-
-    window.addEventListener('paste', handlePaste);
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('paste', handlePaste);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [options.uploadShortcutsEnabled]);
+  usePdfUploadShortcuts(options.uploadShortcutsEnabled, handleFileSelected, options.onEscapeToHome);
 
   const resetFile = () => {
     loadIdRef.current++;

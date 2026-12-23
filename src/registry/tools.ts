@@ -12,6 +12,7 @@ import {
   Contrast,
   Crop,
   Layers,
+  Wrench,
   Images,
   FileImage,
   FileCode2,
@@ -25,8 +26,6 @@ import {
 } from 'lucide-react';
 import { extensions } from '../core/extensions/installed';
 import { CATEGORY_DEFINITIONS, type ToolCategoryId } from './categories';
-// Tool pages are lazy-loaded: the Home shell stays light and each tool's
-// code (and its pdf.js/pdf-lib chunks) downloads only on first visit.
 const MergePDF = lazy(() => import('../pages/MergePDF').then((m) => ({ default: m.MergePDF })));
 const SplitPDF = lazy(() => import('../pages/SplitPDF').then((m) => ({ default: m.SplitPDF })));
 const CompressPDF = lazy(() => import('../pages/CompressPDF').then((m) => ({ default: m.CompressPDF })));
@@ -39,6 +38,7 @@ const RedactPDF = lazy(() => import('../pages/RedactPDF').then((m) => ({ default
 const GrayscalePDF = lazy(() => import('../pages/GrayscalePDF').then((m) => ({ default: m.GrayscalePDF })));
 const CropPDF = lazy(() => import('../pages/CropPDF').then((m) => ({ default: m.CropPDF })));
 const FlattenPDF = lazy(() => import('../pages/FlattenPDF').then((m) => ({ default: m.FlattenPDF })));
+const RepairPDF = lazy(() => import('../pages/RepairPDF').then((m) => ({ default: m.RepairPDF })));
 const PdfToImages = lazy(() => import('../pages/PdfToImages').then((m) => ({ default: m.PdfToImages })));
 const ImagesToPdf = lazy(() => import('../pages/ImagesToPdf').then((m) => ({ default: m.ImagesToPdf })));
 const MarkdownToPdf = lazy(() => import('../pages/MarkdownToPdf').then((m) => ({ default: m.MarkdownToPdf })));
@@ -63,11 +63,6 @@ export interface ToolDefinition {
   acceptsSharedPdf?: boolean;
 }
 
-/**
- * Single source of truth for tools: drives the router, the Home catalog
- * (search, category filters, badges) and tool headers. Adding a tool is a
- * new entry here plus its page component — see docs/adding-a-tool.md.
- */
 const builtins: ToolDefinition[] = [
   {
     id: 'merge-pdf',
@@ -188,6 +183,16 @@ const builtins: ToolDefinition[] = [
     route: '/pdf/flatten-pdf',
     icon: Layers,
     component: FlattenPDF,
+  },
+  {
+    id: 'repair-pdf',
+    name: 'Repair PDF',
+    category: 'pdf',
+    shortDescription: 'Recover a damaged PDF.',
+    description: 'Rebuild a damaged PDF and recover readable pages.',
+    route: '/pdf/repair-pdf',
+    icon: Wrench,
+    component: RepairPDF,
   },
   {
     id: 'pdf-to-images',

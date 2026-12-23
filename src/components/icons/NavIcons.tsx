@@ -4,9 +4,6 @@ interface IconProps extends React.SVGProps<SVGSVGElement> {
   className?: string;
 }
 
-/**
- * OpenSuite Primary Navigation Home Icon (exact from Figma design)
- */
 export const NavHomeIcon: React.FC<IconProps> = ({ className, ...props }) => (
   <svg
     width="22"
@@ -26,9 +23,6 @@ export const NavHomeIcon: React.FC<IconProps> = ({ className, ...props }) => (
   </svg>
 );
 
-/**
- * OpenSuite Primary Navigation About Icon (exact from user request)
- */
 export const NavAboutIcon: React.FC<IconProps> = ({ className, ...props }) => (
   <svg
     width="22"
@@ -49,9 +43,6 @@ export const NavAboutIcon: React.FC<IconProps> = ({ className, ...props }) => (
   </svg>
 );
 
-/**
- * OpenSuite Primary Navigation Explore Icon (exact from Figma design)
- */
 export const NavExploreIcon: React.FC<IconProps> = ({ className, ...props }) => (
   <svg
     width="22"
@@ -71,9 +62,6 @@ export const NavExploreIcon: React.FC<IconProps> = ({ className, ...props }) => 
   </svg>
 );
 
-/**
- * OpenSuite Primary Navigation Settings Icon (exact from Figma design)
- */
 export const NavSettingsIcon: React.FC<IconProps> = ({ className, ...props }) => (
   <svg
     width="22"

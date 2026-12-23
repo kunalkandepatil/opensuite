@@ -17,9 +17,6 @@ const mergeWorkerClient = createWorkerClient<MergePDFsRequest>(
 
 export const terminateMergeWorker = mergeWorkerClient.terminate;
 
-/**
- * Merge multiple PDF files in the dedicated Merge Web Worker.
- */
 export async function mergePDFsWorker(
   files: { file: File; id: string; name?: string; rotation: number }[],
   onProgress?: (percent: number, current?: number, total?: number) => void,

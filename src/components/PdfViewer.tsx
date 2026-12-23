@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useRef, useCallback, useLayoutEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useLayoutEffect, useMemo } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
+import './PdfViewer.css';
+import { usePdfSearch, type PageMatch } from '../hooks/usePdfSearch';
 import { FileText, X } from 'lucide-react';
 import { PdfViewerToolbar } from './PdfViewerToolbar';
 import { CATEGORY_THEMES } from '../lib/colorThemes';
@@ -17,8 +19,10 @@ interface PdfViewerPageProps {
   pageNumber: number;
   displayWidth: number;
   fallbackRatio: number;
-  viewportRoot: HTMLDivElement | null;
-  registerPageEl: (pageNum: number, el: HTMLDivElement | null) => void;
+  reportRatio: (page: number, ratio: number) => void;
+  marks?: PageMatch['marks'];
+  selectedMatch: number;
+  selectText: boolean;
   renderPageOverlay?: (ctx: PdfViewerPageContext) => React.ReactNode;
 }
 
@@ -27,45 +31,32 @@ const PdfViewerPage = React.memo(function PdfViewerPage({
   pageNumber,
   displayWidth,
   fallbackRatio,
-  viewportRoot,
-  registerPageEl,
+  reportRatio, marks, selectedMatch, selectText,
   renderPageOverlay,
 }: PdfViewerPageProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const textLayerRef = useRef<HTMLDivElement | null>(null);
+  const textContentCacheRef = useRef<{
+    doc: pdfjsLib.PDFDocumentProxy;
+    page: number;
+    pdfPage: pdfjsLib.PDFPageProxy;
+    content: Awaited<ReturnType<pdfjsLib.PDFPageProxy['getTextContent']>>;
+  } | null>(null);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
   const [pageSizePt, setPageSizePt] = useState<{ width: number; height: number } | null>(null);
-  const [isVisible, setIsVisible] = useState(pageNumber <= 2);
-  const renderedWidthRef = useRef<number>(0);
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) {
-          setIsVisible(entry.isIntersecting);
-        }
-      },
-      { root: viewportRoot, rootMargin: '900px 0px' }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [viewportRoot]);
+  const [failed, setFailed] = useState(false);
+  const renderedWidthRef = useRef(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!isVisible) {
-      // Release off-screen canvas backing store to keep memory bounded on large PDFs
-      if (canvas && (canvas.width > 0 || canvas.height > 0)) {
-        canvas.width = 0;
-        canvas.height = 0;
-        renderedWidthRef.current = 0;
-      }
-      return;
-    }
+    return () => {
+      dragCleanupRef.current?.();
+      if (canvas) canvas.width = canvas.height = 0;
+    };
+  }, []);
 
+  useEffect(() => {
+    const canvas = canvasRef.current;
     if (!canvas || displayWidth <= 0) return;
 
     let cancelled = false;
@@ -77,6 +68,7 @@ const PdfViewerPage = React.memo(function PdfViewerPage({
         const page = await pdfDoc.getPage(pageNumber);
         if (cancelled) return;
         const baseVp = page.getViewport({ scale: 1 });
+        reportRatio(pageNumber, baseVp.width / baseVp.height);
         setPageSizePt((prev) =>
           prev && prev.width === baseVp.width && prev.height === baseVp.height
             ? prev
@@ -95,9 +87,6 @@ const PdfViewerPage = React.memo(function PdfViewerPage({
 
         canvas.width = Math.max(1, Math.round(renderVp.width));
         canvas.height = Math.max(1, Math.round(renderVp.height));
-        canvas.style.width = `${displayWidth}px`;
-        canvas.style.height = `${Math.round(targetCssHeight)}px`;
-
         const ctx = canvas.getContext('2d', { alpha: false });
         if (!ctx) return;
         ctx.fillStyle = '#ffffff';
@@ -106,10 +95,12 @@ const PdfViewerPage = React.memo(function PdfViewerPage({
         renderTask = page.render({ canvasContext: ctx, viewport: renderVp });
         await renderTask.promise;
         if (!cancelled) {
+          setFailed(false);
           renderedWidthRef.current = displayWidth;
         }
       } catch (err: any) {
         if (err?.name !== 'RenderingCancelledException' && err?.name !== 'AbortException' && !cancelled) {
+          setFailed(true);
           console.error(`Failed to render page ${pageNumber}:`, err);
         }
       }
@@ -120,17 +111,71 @@ const PdfViewerPage = React.memo(function PdfViewerPage({
       window.clearTimeout(timerId);
       renderTask?.cancel();
     };
-  }, [pdfDoc, pageNumber, displayWidth, isVisible]);
+  }, [pdfDoc, pageNumber, displayWidth, reportRatio]);
+
+  useEffect(() => {
+    const container = textLayerRef.current;
+    if (!selectText || !container || displayWidth <= 0 || failed) return;
+
+    let cancelled = false;
+    let textLayer: pdfjsLib.TextLayer | null = null;
+    const cached = textContentCacheRef.current;
+    const hasCache = cached && cached.doc === pdfDoc && cached.page === pageNumber;
+    const delayMs = hasCache && renderedWidthRef.current !== displayWidth ? 50 : 0;
+
+    const timerId = window.setTimeout(async () => {
+      try {
+        let pdfPage: pdfjsLib.PDFPageProxy;
+        let textContent: Awaited<ReturnType<pdfjsLib.PDFPageProxy['getTextContent']>>;
+        if (hasCache) {
+          pdfPage = cached.pdfPage;
+          textContent = cached.content;
+        } else {
+          pdfPage = await pdfDoc.getPage(pageNumber);
+          if (cancelled) return;
+          textContent = await pdfPage.getTextContent();
+          if (cancelled) return;
+          textContentCacheRef.current = { doc: pdfDoc, page: pageNumber, pdfPage, content: textContent };
+        }
+
+        const baseVp = pdfPage.getViewport({ scale: 1 });
+        const cssScale = displayWidth / Math.max(1, baseVp.width);
+        const textVp = pdfPage.getViewport({ scale: cssScale });
+
+        container.replaceChildren();
+        container.style.setProperty('--scale-factor', String(cssScale));
+        textLayer = new pdfjsLib.TextLayer({
+          textContentSource: textContent,
+          container,
+          viewport: textVp,
+        });
+        await textLayer.render();
+        if (cancelled) return;
+        // Keeps Chromium from snapping drag selection to the end of the page across gaps between spans.
+        const end = document.createElement('div');
+        end.className = 'endOfContent';
+        container.append(end);
+      } catch (err: any) {
+        if (err?.name !== 'AbortException' && !cancelled) {
+          console.error(`Failed to render text layer for page ${pageNumber}:`, err);
+        }
+      }
+    }, delayMs);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timerId);
+      textLayer?.cancel();
+      container.replaceChildren();
+      dragCleanupRef.current?.();
+    };
+  }, [selectText, pdfDoc, pageNumber, displayWidth, failed]);
 
   const ratio = pageSizePt ? pageSizePt.width / Math.max(1, pageSizePt.height) : fallbackRatio;
   const displayHeight = Math.round(displayWidth / ratio);
 
   return (
     <div
-      ref={(el) => {
-        containerRef.current = el;
-        registerPageEl(pageNumber, el);
-      }}
       data-page={pageNumber}
       className="watermark-canvas-sheet"
       style={{
@@ -139,7 +184,32 @@ const PdfViewerPage = React.memo(function PdfViewerPage({
       }}
     >
       <canvas ref={canvasRef} className="watermark-page-canvas" />
-      {renderPageOverlay?.({
+      {failed && <span className="pdf-render-error">Unable to display page {pageNumber}</span>}
+      {marks?.map((mark, i) => <i key={i} className={mark.match === selectedMatch ? 'pdf-match is-current' : 'pdf-match'} style={{
+        left: mark.x * 100 + '%', top: mark.y * 100 + '%', width: mark.width * 100 + '%', height: mark.height * 100 + '%',
+      }} />)}
+      {selectText && !failed && (
+        <div
+          ref={textLayerRef}
+          className="pdf-text-layer"
+          onPointerDown={() => {
+            const el = textLayerRef.current;
+            if (!el) return;
+            dragCleanupRef.current?.();
+            el.classList.add('selecting');
+            const clear = () => {
+              el.classList.remove('selecting');
+              window.removeEventListener('pointerup', clear);
+              window.removeEventListener('pointercancel', clear);
+              if (dragCleanupRef.current === clear) dragCleanupRef.current = null;
+            };
+            dragCleanupRef.current = clear;
+            window.addEventListener('pointerup', clear);
+            window.addEventListener('pointercancel', clear);
+          }}
+        />
+      )}
+      {!failed && renderPageOverlay?.({
         pageNumber,
         pageIndex: pageNumber - 1,
         displayWidth,
@@ -158,9 +228,7 @@ interface PdfThumbnailItemProps {
   externalThumb?: string;
   cachedThumb?: string;
   onCacheThumb: (pageNumber: number, url: string) => void;
-  tocScrollRoot: HTMLDivElement | null;
   enqueueThumbRender: (fn: () => Promise<void>) => () => void;
-  registerItemEl: (pageNumber: number, el: HTMLButtonElement | null) => void;
   onSelect: (pageNumber: number) => void;
 }
 
@@ -172,39 +240,13 @@ const PdfThumbnailItem: React.FC<PdfThumbnailItemProps> = React.memo(({
   externalThumb,
   cachedThumb,
   onCacheThumb,
-  tocScrollRoot,
   enqueueThumbRender,
-  registerItemEl,
   onSelect,
 }) => {
-  const btnRef = useRef<HTMLButtonElement | null>(null);
   const [thumbUrl, setThumbUrl] = useState<string | null>(() => externalThumb || cachedThumb || null);
   const [hasError, setHasError] = useState(false);
-  const [shouldRender, setShouldRender] = useState(false);
-
-  useEffect(() => {
-    setThumbUrl(externalThumb || cachedThumb || null);
-    setHasError(false);
-    setShouldRender(false);
-  }, [pdfDoc, externalThumb, cachedThumb, pageNumber]);
-
   useEffect(() => {
     if (thumbUrl) return;
-    const el = btnRef.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setShouldRender(entries.some((e) => e.isIntersecting));
-      },
-      { root: tocScrollRoot, rootMargin: '350px 0px' }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [tocScrollRoot, thumbUrl]);
-
-  useEffect(() => {
-    if (!shouldRender || thumbUrl) return;
 
     let cancelled = false;
     let renderTask: pdfjsLib.RenderTask | null = null;
@@ -239,7 +281,6 @@ const PdfThumbnailItem: React.FC<PdfThumbnailItemProps> = React.memo(({
           setHasError(false);
         }
       } catch {
-        // Ignore cancelled or transient thumbnail errors
       } finally {
         renderTask?.cancel();
         canvas.width = 0;
@@ -252,14 +293,10 @@ const PdfThumbnailItem: React.FC<PdfThumbnailItemProps> = React.memo(({
       renderTask?.cancel();
       cancelQueued();
     };
-  }, [shouldRender, thumbUrl, pdfDoc, pageNumber, enqueueThumbRender, onCacheThumb]);
+  }, [thumbUrl, pdfDoc, pageNumber, enqueueThumbRender, onCacheThumb]);
 
   return (
     <button
-      ref={(el) => {
-        btnRef.current = el;
-        registerItemEl(pageNumber, el);
-      }}
       type="button"
       onClick={() => onSelect(pageNumber)}
       aria-label={`Page ${pageNumber}`}
@@ -299,7 +336,11 @@ export interface PdfViewerProps {
   renderPageOverlay?: (ctx: PdfViewerPageContext) => React.ReactNode;
 }
 
-export const PdfViewer: React.FC<PdfViewerProps> = ({
+export function PdfViewer(props: PdfViewerProps) {
+  return <Viewer key={props.pdfDoc.loadingTask.docId} {...props} />;
+}
+
+const Viewer: React.FC<PdfViewerProps> = ({
   pdfDoc,
   pageCount,
   railThumbs,
@@ -319,315 +360,257 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
   const [viewportWidth, setViewportWidth] = useState(720);
   const [viewportHeight, setViewportHeight] = useState(720);
   const [fitPage, setFitPage] = useState(false);
-  const [pageRatio, setPageRatio] = useState(firstPageRatio);
+
   const [viewportEl, setViewportEl] = useState<HTMLDivElement | null>(null);
   const [tocScrollEl, setTocScrollEl] = useState<HTMLDivElement | null>(null);
 
-  const pageElementsRef = useRef<Record<number, HTMLDivElement | null>>({});
-  const tocItemRefs = useRef<Record<number, HTMLElement | null>>({});
-  const scrollRafRef = useRef<number | null>(null);
-  const readingPosition = useRef({ page: 1, fraction: 0 });
-  const thumbCacheRef = useRef<Map<number, string>>(new Map());
-  const thumbQueueRef = useRef<Array<{ run: () => Promise<void>; cancelled: boolean }>>([]);
-  const thumbActiveRef = useRef(0);
-  const prevPdfDocRef = useRef<pdfjsLib.PDFDocumentProxy | null>(pdfDoc);
-
-  if (prevPdfDocRef.current !== pdfDoc) {
-    prevPdfDocRef.current = pdfDoc;
-    thumbCacheRef.current.clear();
-    thumbQueueRef.current.forEach((item) => {
-      item.cancelled = true;
-    });
-    thumbQueueRef.current = [];
-  }
-
-  useEffect(() => {
-    setActivePage(1);
-    setZoom(1);
-    setFitPage(false);
-    readingPosition.current = { page: 1, fraction: 0 };
-  }, [pdfDoc]);
-
-  useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 1025px)');
-    const updatePanel = () => setIsTocOpen(desktop.matches);
-    desktop.addEventListener('change', updatePanel);
-    return () => desktop.removeEventListener('change', updatePanel);
-  }, []);
-
-  const pumpThumbQueue = useCallback(() => {
-    const maxConcurrency = 2;
-    while (thumbActiveRef.current < maxConcurrency && thumbQueueRef.current.length > 0) {
-      const next = thumbQueueRef.current.shift();
-      if (!next || next.cancelled) continue;
-      thumbActiveRef.current++;
-      next.run().finally(() => {
-        thumbActiveRef.current--;
-        window.setTimeout(pumpThumbQueue, 0);
-      });
+  const [tool, setTool] = useState<'none' | 'pan' | 'select'>('none');
+  const pan = tool === 'pan';
+  const selectText = tool === 'select';
+  const drag = useRef<{ x: number; y: number } | null>(null);
+  const [query, setQuery] = useState<string | null>(null);
+  const { matches, scanning, failed } = usePdfSearch(pdfDoc, query ?? '');
+  const matchesByPage = useMemo(() => {
+    const map = new Map<number, PageMatch['marks']>();
+    for (const m of matches) map.set(m.page, m.marks);
+    return map;
+  }, [matches]);
+  const [selectedMatch, setSelectedMatch] = useState(0);
+  const totalMatches = matches.at(-1)?.endIndex ?? 0;
+  const [ratios, setRatios] = useState<Record<number, number>>({});
+  const reportRatio = useCallback((page: number, ratio: number) => {
+    if (Number.isFinite(ratio) && ratio > 0) {
+      setRatios(prev => prev[page] === ratio ? prev : { ...prev, [page]: ratio });
     }
   }, []);
-
-  const enqueueThumbRender = useCallback((fn: () => Promise<void>) => {
-    const entry = { run: fn, cancelled: false };
-    thumbQueueRef.current.push(entry);
-    pumpThumbQueue();
-    return () => {
-      entry.cancelled = true;
+  const [range, setRange] = useState([1, 2]);
+  const [thumbStart, setThumbStart] = useState(1);
+  const [thumbHeight, setThumbHeight] = useState(156);
+  const [thumbCount, setThumbCount] = useState(8);
+  const thumbCache = useRef(new Map<number, string>());
+  const cacheThumb = useCallback((page: number, url: string) => {
+    const cache = thumbCache.current;
+    cache.set(page, url);
+    if (cache.size > 64) cache.delete(cache.keys().next().value!);
+  }, []);
+  const enqueueThumb = useMemo(() => {
+    let active = 0;
+    const queue = new Set<() => Promise<void>>();
+    function pump() {
+      while (active < 2 && queue.size) {
+        const task = queue.values().next().value!;
+        queue.delete(task);
+        active++;
+        task().finally(() => { active--; pump(); });
+      }
+    }
+    return (task: () => Promise<void>) => {
+      queue.add(task);
+      pump();
+      return () => queue.delete(task);
     };
-  }, [pumpThumbQueue]);
-
-  const handleCacheThumb = useCallback((pageNum: number, url: string) => {
-    thumbCacheRef.current.set(pageNum, url);
   }, []);
 
+  useEffect(() => { onActivePageChange?.(activePage); }, [activePage, onActivePageChange]);
   useEffect(() => {
-    onActivePageChange?.(activePage);
-  }, [activePage, onActivePageChange]);
-
+    const media = window.matchMedia('(min-width: 1025px)');
+    const resize = () => setIsTocOpen(media.matches);
+    media.addEventListener('change', resize);
+    return () => media.removeEventListener('change', resize);
+  }, []);
+  const padding = useRef(0);
   useLayoutEffect(() => {
     if (!viewportEl) return;
     const measure = () => {
       const style = getComputedStyle(viewportEl);
-      setViewportWidth(viewportEl.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
-      setViewportHeight(viewportEl.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom));
+      padding.current = parseFloat(style.paddingTop);
+      setViewportWidth(Math.max(1, viewportEl.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)));
+      setViewportHeight(Math.max(1, viewportEl.clientHeight - padding.current - parseFloat(style.paddingBottom)));
     };
-    measure();
     const observer = new ResizeObserver(measure);
     observer.observe(viewportEl);
+    measure();
     return () => observer.disconnect();
   }, [viewportEl]);
 
-  useEffect(() => {
-    if (!fitPage) return;
-    let stale = false;
-    pdfDoc.getPage(activePage).then(page => {
-      if (stale) return;
-      const view = page.getViewport({ scale: 1 });
-      setPageRatio(view.width / view.height);
-    }).catch(() => {});
-    return () => { stale = true; };
-  }, [activePage, fitPage, pdfDoc]);
-
-  useEffect(() => {
-    return () => {
-      if (scrollRafRef.current !== null) {
-        cancelAnimationFrame(scrollRafRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!tocScrollEl || !isTocOpen) return;
-    const itemEl = tocItemRefs.current[activePage];
-    if (!itemEl) return;
-    const railRect = tocScrollEl.getBoundingClientRect();
-    const itemRect = itemEl.getBoundingClientRect();
-    if (itemRect.top < railRect.top + 20 || itemRect.bottom > railRect.bottom - 20) {
-      tocScrollEl.scrollTop += itemRect.top - railRect.top - (railRect.height - itemRect.height) / 2;
-    }
-  }, [activePage, tocScrollEl, isTocOpen]);
-
-  const registerPageEl = useCallback((pageNum: number, el: HTMLDivElement | null) => {
-    if (el) {
-      pageElementsRef.current[pageNum] = el;
-    } else {
-      delete pageElementsRef.current[pageNum];
-    }
-  }, []);
-
-  const registerItemEl = useCallback((pageNum: number, el: HTMLButtonElement | null) => {
-    if (el) {
-      tocItemRefs.current[pageNum] = el;
-    } else {
-      delete tocItemRefs.current[pageNum];
-    }
-  }, []);
-
-  const jumpToPage = useCallback((pageNum: number) => {
-    const clamped = Math.max(1, Math.min(pageCount || 1, pageNum));
-    readingPosition.current = { page: clamped, fraction: 0 };
-    setActivePage(clamped);
-    const targetEl = pageElementsRef.current[clamped];
-    if (targetEl && viewportEl) {
-      const vpRect = viewportEl.getBoundingClientRect();
-      const targetRect = targetEl.getBoundingClientRect();
-      const top = viewportEl.scrollTop + targetRect.top - vpRect.top - parseFloat(getComputedStyle(viewportEl).paddingTop);
-      viewportEl.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
-    }
-  }, [pageCount, viewportEl]);
-
-  const handleCloseToc = useCallback(() => setIsTocOpen(false), []);
-  const handleToggleToc = useCallback(() => setIsTocOpen((prev) => !prev), []);
-  const handleSelectTocPage = useCallback((pageNum: number) => {
-    jumpToPage(pageNum);
-    if (typeof window !== 'undefined' && window.innerWidth <= 1024) {
-      setIsTocOpen(false);
-    }
-  }, [jumpToPage]);
-
-  const handleViewportScroll = useCallback(() => {
-    if (!viewportEl || pageCount <= 0) return;
-    if (scrollRafRef.current !== null) return;
-
-    scrollRafRef.current = requestAnimationFrame(() => {
-      scrollRafRef.current = null;
-      const viewportTop = viewportEl.getBoundingClientRect().top;
-      const anchorY = viewportTop + viewportEl.clientHeight * 0.35;
-
-      // Compare page edges so a short landscape sheet beside a tall one still wins.
-      let lo = 1;
-      let hi = pageCount;
-      let bestPage = activePage;
-      let bestDist = Infinity;
-
-      while (lo <= hi) {
-        const mid = (lo + hi) >> 1;
-        const el = pageElementsRef.current[mid];
-        if (!el) break;
-
-        const { top, bottom, height } = el.getBoundingClientRect();
-        const dist = Math.max(top - anchorY, anchorY - bottom, 0);
-
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestPage = mid;
-          readingPosition.current = { page: mid, fraction: Math.max(0, viewportTop - top) / Math.max(1, height) };
-        }
-
-        if (dist === 0) break;
-        if (bottom < anchorY) {
-          lo = mid + 1;
-        } else {
-          hi = mid - 1;
-        }
-      }
-
-      if (bestPage !== activePage) {
-        setActivePage(bestPage);
-      }
-    });
-  }, [viewportEl, pageCount, activePage]);
-
-  const fitWidth = Math.max(1, viewportWidth);
-  const canvasDisplayWidth = fitPage
-    ? Math.min(fitWidth, Math.max(1, Math.floor(viewportHeight * pageRatio)))
-    : Math.round(fitWidth * zoom);
-
-  // Keep the current sheet in view as its predecessors change height.
-  const previousWidth = useRef(canvasDisplayWidth);
   useLayoutEffect(() => {
-    const changed = previousWidth.current !== canvasDisplayWidth;
-    previousWidth.current = canvasDisplayWidth;
-    const sheet = pageElementsRef.current[activePage];
-    if (!viewportEl || !sheet || !changed) return;
-    const { page, fraction } = readingPosition.current;
-    const top = sheet.getBoundingClientRect().top - viewportEl.getBoundingClientRect().top;
-    const offset = !fitPage && page === activePage && fraction > 0
-      ? fraction * sheet.offsetHeight : -parseFloat(getComputedStyle(viewportEl).paddingTop);
-    viewportEl.scrollTop += top + offset;
-    viewportEl.scrollLeft = (viewportEl.scrollWidth - viewportEl.clientWidth) / 2;
-  }, [viewportEl, activePage, canvasDisplayWidth, fitPage]);
+    if (!tocScrollEl || !isTocOpen) return;
+    const measure = () => {
+      const height = Math.round((tocScrollEl.clientWidth - 36) / firstPageRatio) + 22;
+      setThumbHeight(height);
+      setThumbCount(Math.ceil(tocScrollEl.clientHeight / height) + 5);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(tocScrollEl);
+    measure();
+    return () => observer.disconnect();
+  }, [tocScrollEl, firstPageRatio, isTocOpen]);
 
+  useLayoutEffect(() => {
+    if (!tocScrollEl || !isTocOpen) return;
+    const top = (activePage - 1) * thumbHeight;
+    if (top < tocScrollEl.scrollTop || top + thumbHeight > tocScrollEl.scrollTop + tocScrollEl.clientHeight) {
+      tocScrollEl.scrollTop = top - (tocScrollEl.clientHeight - thumbHeight) / 2;
+      setThumbStart(Math.max(1, Math.floor(tocScrollEl.scrollTop / thumbHeight) - 1));
+    }
+  }, [activePage, thumbHeight, tocScrollEl, isTocOpen]);
+
+  const width = fitPage
+    ? Math.min(viewportWidth, Math.max(1, Math.floor(viewportHeight * (ratios[activePage] ?? firstPageRatio))))
+    : Math.round(viewportWidth * zoom);
+  const gap = viewportWidth < 600 ? 16 : 26;
+  // Compact offsets keep page jumps independent of which sheets are currently mounted.
+  const offsets = useMemo(() => {
+    const values = new Float64Array(pageCount + 1);
+    for (let i = 1; i <= pageCount; i++) {
+      values[i] = values[i - 1] + Math.round(width / (ratios[i] ?? firstPageRatio)) + gap;
+    }
+    return values;
+  }, [width, ratios, firstPageRatio, pageCount, gap]);
+
+  const anchor = useRef({ page: 1, fraction: 0 });
+  const updateWindow = useCallback(() => {
+    if (!viewportEl || !pageCount) return;
+    const top = viewportEl.scrollTop;
+    const height = viewportEl.clientHeight;
+    function pageAt(y: number) {
+      let lo = 1, hi = pageCount;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (offsets[mid] - gap / 2 <= y) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    }
+    const first = pageAt(top - padding.current - 300);
+    const last = pageAt(top + height + 300);
+    setRange(old => old[0] === first && old[1] === last ? old : [first, last]);
+    const leading = pageAt(top);
+    const page = pageAt(top + Math.min(0.3 * height, 140, (offsets[leading] - offsets[leading - 1]) / 2));
+    anchor.current = { page, fraction: (top - offsets[page - 1]) / (offsets[page] - offsets[page - 1]) };
+    setActivePage(page);
+  }, [viewportEl, offsets, pageCount, gap]);
+
+  const oldWidth = useRef(width);
+  useLayoutEffect(() => {
+    if (!viewportEl) return;
+    const { page, fraction } = anchor.current;
+    viewportEl.scrollTop = offsets[page - 1] + fraction * (offsets[page] - offsets[page - 1]);
+    if (oldWidth.current !== width) viewportEl.scrollLeft = (viewportEl.scrollWidth - viewportEl.clientWidth) / 2;
+    oldWidth.current = width;
+    updateWindow();
+  }, [viewportEl, width, offsets, updateWindow]);
+
+  const jump = useCallback((value: number, y = 0) => {
+    const page = Math.min(pageCount, Math.max(1, value));
+    if (!viewportEl) return;
+    viewportEl.scrollTop = offsets[page - 1] + Math.max(0, y * (offsets[page] - offsets[page - 1] - gap) - viewportEl.clientHeight * 0.25);
+    updateWindow();
+  }, [viewportEl, offsets, pageCount, updateWindow, gap]);
+  const selectThumb = useCallback((page: number) => {
+    jump(page);
+    if (window.innerWidth <= 1024) setIsTocOpen(false);
+  }, [jump]);
+  const hit = matches.find(page => page.endIndex > selectedMatch);
+  const mark = hit?.marks.find(box => box.match === selectedMatch);
+  const lastMark = useRef<typeof mark>(undefined);
+  useLayoutEffect(() => {
+    if (!mark || !hit || !viewportEl) {
+      lastMark.current = undefined;
+      return;
+    }
+    if (lastMark.current === mark) return;
+    lastMark.current = mark;
+    jump(hit.page, mark.y);
+    viewportEl.scrollLeft = width * mark.x - viewportEl.clientWidth / 4;
+  }, [hit, mark, viewportEl, jump, width]);
+
+  const find = (direction: number) => {
+    if (totalMatches) setSelectedMatch(i => (i + direction + totalMatches) % totalMatches);
+  };
+  const status = !query?.trim() ? '' : totalMatches
+    ? (selectedMatch + 1) + '/' + totalMatches
+    : scanning ? 'Searching…' : failed ? 'Search incomplete' : 'No matches';
+  const changeZoom = (value: number) => {
+    setFitPage(false);
+    setZoom(Math.max(minZoom, Math.min(maxZoom, value)));
+  };
   return (
-    <main className="workspace-main watermark-viewer-main">
-      <PdfViewerToolbar
-        pageCount={pageCount}
-        activePage={activePage}
-        onPageChange={jumpToPage}
-        zoom={canvasDisplayWidth / fitWidth}
-        onZoomChange={value => { setFitPage(false); setZoom(value); }}
-        fitPage={fitPage}
+    <main className="workspace-main watermark-viewer-main" style={{ '--pdf-accent': accentColor } as React.CSSProperties}
+      onKeyDown={e => {
+        if ((e.target as HTMLElement).closest('input,textarea,[contenteditable=true]')) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        switch (e.key) {
+          case 'PageDown': jump(activePage + 1); break;
+          case 'PageUp': jump(activePage - 1); break;
+          case 'Home': jump(1); break;
+          case 'End': jump(pageCount); break;
+          case '+': case '=': changeZoom(width / viewportWidth + zoomStep); break;
+          case '-': changeZoom(width / viewportWidth - zoomStep); break;
+          case '0': changeZoom(1); break;
+          case 'Escape':
+            if (query !== null) setQuery(null);
+            else if (tool !== 'none') setTool('none');
+            else if (isTocOpen) setIsTocOpen(false);
+            else return;
+            break;
+          default: return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+      }}>
+      <PdfViewerToolbar accentColor={accentColor} pageCount={pageCount} activePage={activePage} onPageChange={jump}
+        zoom={width / viewportWidth} onZoomChange={changeZoom} fitPage={fitPage}
         onToggleFit={() => { setZoom(1); setFitPage(value => !value); }}
-        minZoom={minZoom}
-        maxZoom={maxZoom}
-        zoomStep={zoomStep}
-        isTocOpen={isTocOpen}
-        onToggleToc={handleToggleToc}
-        hasOutline={false}
-        accentColor={accentColor}
-      />
-
-      <div className="watermark-viewer-body" style={{ ['--pdf-accent' as string]: accentColor }}>
-        <div
-          className={`watermark-toc-backdrop ${isTocOpen ? 'is-open' : ''}`}
-          onClick={handleCloseToc}
-          aria-hidden="true"
-        />
-        <aside inert={!isTocOpen} aria-label="Page thumbnails" className={`watermark-toc-pane ${isTocOpen ? 'is-open' : 'is-collapsed'}`}>
+        minZoom={minZoom} maxZoom={maxZoom} zoomStep={zoomStep}
+        isTocOpen={isTocOpen} onToggleToc={() => setIsTocOpen(open => !open)}
+        pan={pan} togglePan={() => setTool(current => current === 'pan' ? 'none' : 'pan')}
+        selectText={selectText} toggleSelectText={() => setTool(current => current === 'select' ? 'none' : 'select')}
+        query={query} setQuery={value => { setSelectedMatch(0); setQuery(value); }} status={status} canJump={totalMatches > 1} find={find} />
+      <div className="watermark-viewer-body">
+        <div className={'watermark-toc-backdrop ' + (isTocOpen ? 'is-open' : '')} onClick={() => setIsTocOpen(false)} aria-hidden="true" />
+        <aside inert={!isTocOpen} aria-label="Page thumbnails" className={'watermark-toc-pane ' + (isTocOpen ? 'is-open' : 'is-collapsed')}>
           <div className="watermark-toc-inner">
             <div className="watermark-toc-header">
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  width: '100%',
-                }}
-              >
-                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', color: 'rgba(255,255,255,0.45)' }}>
-                  PAGES
-                </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', fontVariantNumeric: 'tabular-nums' }}>
-                    {pageCount}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleCloseToc}
-                    className="watermark-toc-mobile-close"
-                    aria-label="Close pages panel"
-                  >
-                    <X style={{ width: 14, height: 14 }} />
-                  </button>
-                </div>
-              </div>
+              Pages <span>{pageCount}</span>
+              <button type="button" onClick={() => setIsTocOpen(false)} className="watermark-toc-mobile-close" aria-label="Close pages panel"><X size={15} /></button>
             </div>
-
-            <div ref={setTocScrollEl} className="watermark-toc-scroll is-thumbs">
-              {isTocOpen && Array.from({ length: pageCount }, (_, i) => {
-                const pageNum = i + 1;
-                return (
-                  <PdfThumbnailItem
-                    key={pageNum}
-                    pdfDoc={pdfDoc}
-                    pageNumber={pageNum}
-                    isActive={activePage === pageNum}
-                    firstPageRatio={firstPageRatio}
-                    externalThumb={railThumbs?.[pageNum]}
-                    cachedThumb={thumbCacheRef.current.get(pageNum)}
-                    onCacheThumb={handleCacheThumb}
-                    tocScrollRoot={tocScrollEl}
-                    enqueueThumbRender={enqueueThumbRender}
-                    registerItemEl={registerItemEl}
-                    onSelect={handleSelectTocPage}
-                  />
-                );
-              })}
+            <div ref={setTocScrollEl} className="watermark-toc-scroll"
+              onScroll={e => setThumbStart(Math.max(1, Math.floor(e.currentTarget.scrollTop / thumbHeight) - 1))}>
+              {isTocOpen && <div style={{ height: pageCount * thumbHeight, position: 'relative' }}>
+                {Array.from({ length: Math.min(thumbCount, pageCount - thumbStart + 1) }, (_, i) => {
+                  const page = thumbStart + i;
+                  return <div key={page} style={{ position: 'absolute', insetInline: 0, top: (page - 1) * thumbHeight }}>
+                    <PdfThumbnailItem pdfDoc={pdfDoc} pageNumber={page} isActive={page === activePage}
+                      firstPageRatio={ratios[page] ?? firstPageRatio} externalThumb={railThumbs?.[page]} cachedThumb={thumbCache.current.get(page)}
+                      onCacheThumb={cacheThumb} enqueueThumbRender={enqueueThumb} onSelect={selectThumb} />
+                  </div>;
+                })}
+              </div>}
             </div>
           </div>
         </aside>
-
-        <div
-          ref={setViewportEl}
-          onScroll={handleViewportScroll}
-          className={`watermark-canvas-viewport ${isTocOpen ? 'toc-locked' : ''}`}
-        >
-          <div className="watermark-canvas-stack">
-            {Array.from({ length: pageCount }, (_, i) => {
-              const p = i + 1;
-              return (
-                <PdfViewerPage
-                  key={p}
-                  pdfDoc={pdfDoc}
-                  pageNumber={p}
-                  displayWidth={canvasDisplayWidth}
-                  fallbackRatio={firstPageRatio}
-                  viewportRoot={viewportEl}
-                  registerPageEl={registerPageEl}
-                  renderPageOverlay={renderPageOverlay}
-                />
-              );
+        <div ref={setViewportEl} tabIndex={0} aria-label="PDF pages" role="region"
+          onScroll={updateWindow}
+          className={'watermark-canvas-viewport' + (isTocOpen ? ' toc-locked' : '') + (pan ? ' pdf-pan' : '') + (selectText ? ' pdf-select-text' : '')}
+          onPointerDown={e => {
+            if (!pan || e.button !== 0 || e.pointerType === 'touch') return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag.current = { x: e.clientX + e.currentTarget.scrollLeft, y: e.clientY + e.currentTarget.scrollTop };
+          }}
+          onPointerMove={e => {
+            if (!drag.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+            e.currentTarget.scrollTo(drag.current.x - e.clientX, drag.current.y - e.clientY);
+          }}
+          onLostPointerCapture={() => { drag.current = null; }}>
+          <div className="watermark-canvas-stack" style={{ width, height: Math.max(offsets[pageCount] - gap, offsets[pageCount - 1] + viewportHeight) }}>
+            {Array.from({ length: Math.min(pageCount, range[1]) - range[0] + 1 }, (_, i) => {
+              const page = range[0] + i;
+              return <div key={page} style={{ position: 'absolute', top: offsets[page - 1] }}>
+                <PdfViewerPage pdfDoc={pdfDoc} pageNumber={page} displayWidth={width}
+                  fallbackRatio={ratios[page] ?? firstPageRatio} reportRatio={reportRatio}
+                  selectedMatch={selectedMatch} selectText={selectText} marks={matchesByPage.get(page)} renderPageOverlay={renderPageOverlay} />
+              </div>;
             })}
           </div>
         </div>

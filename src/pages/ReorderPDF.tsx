@@ -1,3 +1,4 @@
+import { PdfUploadAlert } from '../components/PdfUploadAlert';
 import { InlineAlert } from '../components/InlineAlert';
 import React, { useState, useRef, useLayoutEffect, useEffect, useCallback } from 'react';
 import { useCardDrag } from '../hooks/useCardDrag';
@@ -10,9 +11,6 @@ import {
   X,
   Lock,
   Unlock,
-  Info,
-  AlertCircle,
-  LockOpen,
   Copy,
   FilePlus2,
   Undo2,
@@ -20,7 +18,6 @@ import {
 } from 'lucide-react';
 import { UploadPage } from '../components/UploadPage';
 import { Button } from '@unbrn/ui/Button';
-import { Alert } from '@unbrn/ui/Alert';
 import { ConfirmLeaveModal } from '../components/ConfirmLeaveModal';
 import { ExportCard } from '../components/ExportCard';
 import { WorkspaceSidebarHeader, WorkspaceSheetHeader } from '../components/WorkspaceHeader';
@@ -34,7 +31,7 @@ import { WorkspaceLayout } from '../core/shell/WorkspaceLayout';
 import { useToolFile } from '../core/hooks/useToolFile';
 import { useToolResult, downloadObjectUrl } from '../core/hooks/useToolResult';
 import { reorderPDFWorker } from '../workers/ReorderPDF/reorderClient';
-import { ALERT_THEMES, CATEGORY_THEMES } from '../lib/colorThemes';
+import { CATEGORY_THEMES } from '../lib/colorThemes';
 
 type ReorderStep = 'upload' | 'workspace' | 'download';
 
@@ -80,8 +77,6 @@ export const ReorderPDF: React.FC = () => {
     handleFileSelected,
     resetFile,
   } = useToolFile({
-    protectedActionLabel: 'reordering its pages',
-    protectedMessage: (name) => `"${name}" is password-protected. Unlock it first to reorder its pages.`,
     loadThumbnails: true,
     uploadShortcutsEnabled: step === 'upload',
     onEscapeToHome: () => navigate('/'),
@@ -144,7 +139,6 @@ export const ReorderPDF: React.FC = () => {
     };
   }, []);
 
-  // Animate toolbar edits and history changes. Drag previews already animate in useCardDrag.
   const prevPositionsRef = useRef<Map<string, DOMRect>>(new Map());
 
   const capturePositions = () => {
@@ -486,40 +480,7 @@ export const ReorderPDF: React.FC = () => {
           onFiles={files => handleFileSelected(files[0])}
           loading={isLoadingFile && "Loading pages to reorder..."}
         >
-          {uploadError && (
-            <Alert
-              variant="duo"
-              accentColor={uploadError.isProtected ? ALERT_THEMES.info.alert : ALERT_THEMES.error.alert}
-              icon={uploadError.isProtected ? <Info /> : <AlertCircle />}
-              title={uploadError.isProtected ? 'Protected PDF' : 'Cannot open PDF'}
-              description={uploadError.message}
-              actions={
-                uploadError.isProtected ? (
-                  <Button
-                    variant="duo"
-                    accentColor={ALERT_THEMES.info.button}
-                    size={1}
-                    icon={<LockOpen style={{ width: 14, height: 14 }} />}
-                    onClick={() =>
-                      navigate('/pdf/unlock-pdf', {
-                        state: uploadError.protectedFile ? { file: uploadError.protectedFile } : undefined,
-                      })
-                    }
-                  >
-                    Unlock PDF
-                  </Button>
-                ) : undefined
-              }
-              style={{ width: '100%' }}
-              styles={{
-                root: { padding: '12px 16px', borderRadius: 14 },
-                icon: { marginTop: 1 },
-                title: { fontSize: 13 },
-                description: { fontSize: 12 },
-                actions: { marginTop: 12, paddingTop: 12 },
-              }}
-            />
-          )}
+          {uploadError && <PdfUploadAlert error={uploadError} />}
         </UploadPage>
       )}
 
@@ -557,7 +518,6 @@ export const ReorderPDF: React.FC = () => {
               <div
                 className="workspace-cards-grid"
                 onPointerDownCapture={(event) => {
-                  // Measure resting slots even when a drag starts immediately after undo or redo.
                   for (const animation of event.currentTarget.getAnimations({ subtree: true })) {
                     if (animation.id === 'page-reorder') animation.finish();
                   }

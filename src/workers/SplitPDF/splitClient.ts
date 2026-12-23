@@ -17,9 +17,6 @@ const splitWorkerClient = createWorkerClient<SplitWorkerRequest>(
 
 export const terminateSplitWorker = splitWorkerClient.terminate;
 
-/**
- * Split a PDF file by selected pages in the dedicated Split Web Worker.
- */
 export async function splitPagesWorker(
   file: File,
   selectedPages: number[],
@@ -65,9 +62,6 @@ export async function splitPagesWorker(
   };
 }
 
-/**
- * Split a PDF file by page ranges in the dedicated Split Web Worker.
- */
 export async function splitRangesWorker(
   file: File,
   ranges: { start: number; end: number; filename?: string }[],

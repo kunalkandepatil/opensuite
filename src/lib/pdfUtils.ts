@@ -1,3 +1,4 @@
+import { DamagedPdfError } from './pdfRecovery';
 import { PDFDocument } from 'pdf-lib';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
@@ -45,12 +46,28 @@ function thumbnailViewport(page: pdfjsLib.PDFPageProxy, scale: number, maxEdge =
   return page.getViewport({ scale: Math.min(scale, maxEdge / Math.max(width, height)) });
 }
 
+function hasBrokenIndex(buffer: ArrayBuffer): boolean {
+  const bytes = new Uint8Array(buffer);
+  const decoder = new TextDecoder('latin1');
+  const tail = decoder.decode(bytes.subarray(-65536));
+  const start = tail.lastIndexOf('startxref');
+  if (start < 0) return bytes.length <= 65536 || !tail.includes('%%EOF');
+  const match = /^startxref\s+(\d+)\s*%%EOF/.exec(tail.slice(start));
+  if (!match) return true;
+  const offset = Number(match[1]);
+  const entry = decoder.decode(bytes.subarray(offset, offset + 128));
+  return !/^\s*(?:xref\b|\d+\s+\d+\s+obj\b)/.test(entry);
+}
+
 export async function inspectPDF(file: File, preview = true): Promise<{ pageCount: number; previewUrl?: string; isEncrypted: boolean }> {
   if (!file || file.size === 0) {
     throw new Error(`Could not open "${file?.name || 'PDF'}". The file is empty or corrupted.`);
   }
 
   const arrayBuffer = await file.arrayBuffer();
+  if (!new TextDecoder().decode(new Uint8Array(arrayBuffer, 0, Math.min(1024, arrayBuffer.byteLength))).includes('%PDF-')) {
+    throw new Error('No PDF header found. Choose a PDF file or try another copy.');
+  }
   let pageCount = 0;
   let isEncrypted = false;
   let previewUrl: string | undefined;
@@ -59,8 +76,8 @@ export async function inspectPDF(file: File, preview = true): Promise<{ pageCoun
     const pdfDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
     pageCount = pdfDoc.getPageCount();
     isEncrypted = pdfDoc.isEncrypted;
-  } catch (pdfLibErr) {
-    // Some encrypted PDFs with encrypted object streams fail in pdf-lib; check via pdf.js
+  } catch {
+    // Encrypted PDFs with encrypted object streams can fail in pdf-lib; verify via pdf.js.
     let probeTask: ReturnType<typeof pdfjsLib.getDocument> | null = null;
     let probeDoc: Awaited<ReturnType<typeof pdfjsLib.getDocument>['promise']> | null = null;
     try {
@@ -74,15 +91,13 @@ export async function inspectPDF(file: File, preview = true): Promise<{ pageCoun
       await probeDoc?.destroy().catch(() => {});
       await probeTask?.destroy().catch(() => {});
     }
-    console.error('Error inspecting PDF:', pdfLibErr);
-    throw new Error(`Could not open "${file.name}". The file appears to be corrupted or is not a valid PDF.`);
+    throw new DamagedPdfError(file);
   }
 
-  if (pageCount <= 0) {
-    throw new Error(`Could not open "${file.name}". The PDF contains no readable pages.`);
+  if (!isEncrypted && (pageCount <= 0 || hasBrokenIndex(arrayBuffer))) {
+    throw new DamagedPdfError(file);
   }
 
-  // Page grids and full viewers render their own previews.
   if (!preview || isEncrypted) return { pageCount, isEncrypted };
 
   let loadingTask: ReturnType<typeof pdfjsLib.getDocument> | null = null;
@@ -116,8 +131,7 @@ export async function inspectPDF(file: File, preview = true): Promise<{ pageCoun
     if (pdfJsErr?.name === 'PasswordException') {
       isEncrypted = true;
     } else {
-      console.error('Error opening PDF with pdf.js:', pdfJsErr);
-      throw new Error(`Could not open "${file.name}". The file appears to be corrupted or cannot be opened.`);
+      throw new DamagedPdfError(file);
     }
   } finally {
     await doc?.destroy().catch(() => {});
@@ -127,9 +141,6 @@ export async function inspectPDF(file: File, preview = true): Promise<{ pageCoun
   return { pageCount, previewUrl, isEncrypted };
 }
 
-/**
- * Render thumbnails for all pages of a PDF file with concurrency limit to preserve 60fps.
- */
 export async function renderAllPageThumbnails(
   file: File,
   onPageRendered?: (pageIndex: number, dataUrl: string) => void,
@@ -185,9 +196,6 @@ export async function renderAllPageThumbnails(
   }
 }
 
-/**
- * Split PDF into selected pages (dispatched to Web Worker, fallback to main thread)
- */
 export async function splitPDFByPages(
   file: File,
   pageNumbers: number[], // 1-indexed
@@ -285,9 +293,6 @@ export async function splitPDFByPages(
   };
 }
 
-/**
- * Split PDF into ranges (dispatched to Web Worker, fallback to main thread)
- */
 export async function splitPDFByRanges(
   file: File,
   ranges: { start: number; end: number; filename: string }[],
@@ -407,9 +412,6 @@ export async function splitPDFByRanges(
   };
 }
 
-/**
- * Fast synchronous lower/upper bound estimate for target compression before the worker probe completes.
- */
 export function estimateCompressBoundsSync(
   fileSize: number,
   pageCount: number
@@ -424,9 +426,6 @@ export function estimateCompressBoundsSync(
   };
 }
 
-/**
- * Measure the realistic minimum and maximum target sizes for a specific PDF.
- */
 export async function probeCompressBounds(
   file: File,
   pageCount: number,
@@ -441,12 +440,6 @@ export async function probeCompressBounds(
   return estimateCompressBoundsSync(file.size, pageCount);
 }
 
-/**
- * Smart PDF compression
- * Extreme: targets up towards 85-95% reduction while maintaining crisp original document appearance.
- * Balanced: optimal balance of size (~50-65% reduction) and crisp fidelity.
- * Low: light compression (~20-30% reduction) preserving vector streams where possible.
- */
 export async function compressPDF(
   file: File,
   level: 'low' | 'balanced' | 'extreme' = 'balanced',
@@ -480,7 +473,7 @@ export async function compressPDF(
   const { optimizePdfLossless } = await import('./pdfCompress');
   const finalBytes = await optimizePdfLossless(buffer, effectiveLevel, scrubMetadata, onProgress, targetSizeBytes);
 
-  const blob = new Blob([finalBytes], { type: 'application/pdf' });
+  const blob = new Blob([finalBytes as BlobPart], { type: 'application/pdf' });
   onProgress?.(100);
 
   return {

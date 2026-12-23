@@ -75,9 +75,6 @@ async function prepareImagePayload(
   }
 }
 
-/**
- * Apply text or image watermarks to a PDF document via Web Worker.
- */
 export async function watermarkPDFWorker(
   file: File,
   options: WatermarkOptions,

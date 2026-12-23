@@ -1,7 +1,10 @@
+import { DamagedPdfError, type MergeResume } from '../lib/pdfRecovery';
+import { PdfUploadAlert } from '../components/PdfUploadAlert';
+import { protectedPdfError, type ToolUploadError } from '../core/hooks/useToolFile';
 import { InlineAlert } from '../components/InlineAlert';
 import React, { useState, useRef, useEffect } from 'react';
 import { useCardDrag } from '../hooks/useCardDrag';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Plus,
   ArrowUpDown,
@@ -12,15 +15,11 @@ import {
   Lock,
   Unlock,
   RotateCw,
-  Info,
-  AlertCircle,
-  LockOpen,
 } from 'lucide-react';
 import { UploadPage } from '../components/UploadPage';
 import { Button } from '@unbrn/ui/Button';
 import { Select } from '@unbrn/ui/Select';
 import { Switch } from '../components/Switch';
-import { Alert } from '@unbrn/ui/Alert';
 import { ConfirmLeaveModal } from '../components/ConfirmLeaveModal';
 import { ExportCard } from '../components/ExportCard';
 import { useTopLoader } from '../components/TopLoader';
@@ -37,7 +36,7 @@ import { useToolChoicesPersistence } from '../core/hooks/useToolChoicesPersisten
 import { loadToolChoices } from '../lib/toolChoices';
 import { mergePDFsWorker } from '../workers/MergePDF/mergeClient';
 import type { PageSizeFit } from '../lib/pdfMergeOptions';
-import { ALERT_THEMES, CATEGORY_THEMES } from '../lib/colorThemes';
+import { CATEGORY_THEMES } from '../lib/colorThemes';
 
 type MergeStep = 'upload' | 'workspace' | 'download';
 
@@ -51,6 +50,7 @@ type MergeResultUi = {
 
 export const MergePDF: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { settings } = useSettings();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -78,13 +78,11 @@ export const MergePDF: React.FC = () => {
     isLeaveConfirmOpen,
     handleLeaveCancel,
     handleLeaveConfirm,
-  } = useLeaveGuard(step === 'workspace', () => handleReset());
+  } = useLeaveGuard(step === 'workspace', () => handleReset(), next =>
+    ['/pdf/unlock-pdf', '/pdf/repair-pdf'].includes(next.pathname) && !!next.state?.pdfReturn?.merge
+  );
   const [isSortedFeedback, setIsSortedFeedback] = useState(false);
-  const [uploadError, setUploadError] = useState<{
-    message: string;
-    isProtected?: boolean;
-    protectedFile?: File;
-  } | null>(null);
+  const [uploadError, setUploadError] = useState<(ToolUploadError & { pending?: MergeResume['pending'] }) | null>(null);
   useEffect(() => {
     if (showMobileOptions || isLeaveConfirmOpen) {
       const prevOverflow = document.body.style.overflow;
@@ -122,7 +120,7 @@ export const MergePDF: React.FC = () => {
 
   const handlePointerDown = useCardDrag(files, setFiles, isProcessing);
 
-  const handleFilesAdded = async (incomingFiles: FileList | File[]) => {
+  const handleFilesAdded = async (incomingFiles: FileList | File[], restore?: MergeResume['items']) => {
     const incomingArray = Array.from(incomingFiles);
     if (incomingArray.length === 0) return;
 
@@ -140,10 +138,9 @@ export const MergePDF: React.FC = () => {
     const loadGen = ++loadGenRef.current;
 
     const validatedResults: (PDFFileInfo | null)[] = new Array(pdfFiles.length).fill(null);
-    const protectedFiles: File[] = [];
+    const pending: { file: File; index: number; issue: ToolUploadError }[] = [];
     const failedNames: string[] = [];
 
-    // Validate & inspect PDFs concurrently (max 3 at once) before adding to workspace
     let cursor = 0;
     const concurrency = Math.min(3, pdfFiles.length);
 
@@ -154,7 +151,7 @@ export const MergePDF: React.FC = () => {
         try {
           const { pageCount, previewUrl, isEncrypted } = await inspectPDF(f);
           if (isEncrypted) {
-            protectedFiles.push(f);
+            pending.push({ file: f, index, issue: protectedPdfError(f) });
             continue;
           }
           if (pageCount <= 0) {
@@ -169,9 +166,14 @@ export const MergePDF: React.FC = () => {
             pageCount,
             previewUrl,
             originalIndex: index + 1,
+            rotation: restore?.[index]?.rotation,
+            isLocked: restore?.[index]?.isLocked,
           };
         } catch (err) {
-          console.error('Failed to inspect PDF:', f.name, err);
+          if (err instanceof DamagedPdfError) {
+            pending.push({ file: f, index, issue: err });
+            continue;
+          }
           failedNames.push(f.name);
         }
       }
@@ -200,15 +202,11 @@ export const MergePDF: React.FC = () => {
       setStep('workspace');
     }
 
-    if (protectedFiles.length > 0 || failedNames.length > 0) {
-      const parts: string[] = [];
-      if (protectedFiles.length > 0) {
-        parts.push(
-          protectedFiles.length === 1
-            ? `"${protectedFiles[0].name}" is password-protected and must be unlocked first.`
-            : `${protectedFiles.length} password-protected files (${protectedFiles.map((f) => f.name).join(', ')}) must be unlocked first.`
-        );
-      }
+    pending.sort((a, b) => a.index - b.index);
+    const issue = pending[0]?.issue;
+    if (issue || failedNames.length > 0) {
+      const parts = issue ? [issue.message] : [];
+      if (pending.length > 1) parts.push('Other files will be checked again when you return.');
       if (failedNames.length > 0) {
         parts.push(
           failedNames.length === 1
@@ -218,15 +216,38 @@ export const MergePDF: React.FC = () => {
       }
       setUploadError({
         message: parts.join(' '),
-        isProtected: protectedFiles.length > 0,
-        protectedFile: protectedFiles[0],
+        protectedFile: issue?.protectedFile,
+        damagedFile: issue?.damagedFile,
+        pending: pending.map(({ file, index }, i) => ({
+          file, index: files.length + i + validatedResults.slice(0, index).filter(Boolean).length,
+        })),
       });
     }
   };
 
+  const alert = uploadError && (
+    <PdfUploadAlert
+      error={uploadError}
+      merge={uploadError.pending?.length ? {
+        items: files.map(({ file, rotation, isLocked }) => ({ file, rotation, isLocked })),
+        pending: uploadError.pending,
+        pageSizeFit,
+        autoBookmarks,
+      } : undefined}
+    />
+  );
+
   useIncomingFile(
     (incomingFile) => {
-      handleFilesAdded([incomingFile]);
+      const resume = location.state?.mergeResume as MergeResume | undefined;
+      if (!resume) return void handleFilesAdded([incomingFile]);
+      setPageSizeFit(resume.pageSizeFit);
+      setAutoBookmarks(resume.autoBookmarks);
+      const items = [...resume.items];
+      resume.pending.forEach(({ index, file }, i) => {
+        items.splice(index, 0, { file: i === 0 ? incomingFile : file });
+      });
+      void handleFilesAdded(items.map(item => item.file), items);
     },
     (incomingFiles) => {
       handleFilesAdded(incomingFiles);
@@ -265,7 +286,6 @@ export const MergePDF: React.FC = () => {
 
   const handleSortAZ = () => {
     setFiles((prev) => {
-      // Keep locked files at their fixed indexes
       const unlockedIndices: number[] = [];
       const unlockedFiles: PDFFileInfo[] = [];
       prev.forEach((f, idx) => {
@@ -455,40 +475,7 @@ export const MergePDF: React.FC = () => {
           multiple onFiles={handleFilesAdded}
           loading={isLoadingFile && "Preparing files to merge..."}
         >
-          {uploadError && (
-            <Alert
-              variant="duo"
-              accentColor={uploadError.isProtected ? ALERT_THEMES.info.alert : ALERT_THEMES.error.alert}
-              icon={uploadError.isProtected ? <Info /> : <AlertCircle />}
-              title={uploadError.isProtected ? 'Protected PDF' : 'Cannot open PDF'}
-              description={uploadError.message}
-              actions={
-                uploadError.isProtected ? (
-                  <Button
-                    variant="duo"
-                    accentColor={ALERT_THEMES.info.button}
-                    size={1}
-                    icon={<LockOpen style={{ width: 14, height: 14 }} />}
-                    onClick={() =>
-                      navigate('/pdf/unlock-pdf', {
-                        state: uploadError.protectedFile ? { file: uploadError.protectedFile } : undefined,
-                      })
-                    }
-                  >
-                    Unlock PDF
-                  </Button>
-                ) : undefined
-              }
-              style={{ width: '100%' }}
-              styles={{
-                root: { padding: '12px 16px', borderRadius: 14 },
-                icon: { marginTop: 1 },
-                title: { fontSize: 13 },
-                description: { fontSize: 12 },
-                actions: { marginTop: 12, paddingTop: 12 },
-              }}
-            />
-          )}
+          {alert}
         </UploadPage>
       )}
 
@@ -523,40 +510,7 @@ export const MergePDF: React.FC = () => {
           onCloseMobileOptions={() => setShowMobileOptions(false)}
         >
           <div>
-              {uploadError && (
-                <Alert
-                  variant="duo"
-                  accentColor={uploadError.isProtected ? ALERT_THEMES.info.alert : ALERT_THEMES.error.alert}
-                  icon={uploadError.isProtected ? <Info /> : <AlertCircle />}
-                  title={uploadError.isProtected ? 'Protected PDF skipped' : 'Skipped unreadable PDF'}
-                  description={uploadError.message}
-                  actions={
-                    uploadError.isProtected ? (
-                      <Button
-                        variant="duo"
-                        accentColor={ALERT_THEMES.info.button}
-                        size={1}
-                        icon={<LockOpen style={{ width: 14, height: 14 }} />}
-                        onClick={() =>
-                          navigate('/pdf/unlock-pdf', {
-                            state: uploadError.protectedFile ? { file: uploadError.protectedFile } : undefined,
-                          })
-                        }
-                      >
-                        Unlock PDF
-                      </Button>
-                    ) : undefined
-                  }
-                  style={{ marginBottom: 20 }}
-                  styles={{
-                    root: { padding: '12px 16px', borderRadius: 14 },
-                    icon: { marginTop: 1 },
-                    title: { fontSize: 13 },
-                    description: { fontSize: 12 },
-                    actions: { marginTop: 12, paddingTop: 12 },
-                  }}
-                />
-              )}
+              {alert && <div style={{ marginBottom: 20 }}>{alert}</div>}
 
               <div className="workspace-cards-grid">
                 {files.map((file) => {
