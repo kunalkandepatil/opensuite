@@ -1,3 +1,4 @@
+import { InlineAlert } from '../components/InlineAlert';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -5,7 +6,6 @@ import {
   Contrast,
   AlertCircle,
   LockOpen,
-  Info,
 } from 'lucide-react';
 import { UploadPage } from '../components/UploadPage';
 import { Button } from '@unbrn/ui/Button';
@@ -226,12 +226,7 @@ export const GrayscalePDF: React.FC = () => {
 
   const renderOptionsContent = () => (
     <div className="option-stack">
-      <div className="option-note">
-        <Info />
-        <div>
-          Pick a color mode and select pages to convert.
-        </div>
-      </div>
+      <InlineAlert>Pick a color mode and select pages to convert.</InlineAlert>
 
       {actionError && (
         <div style={{ marginBottom: 6 }}>

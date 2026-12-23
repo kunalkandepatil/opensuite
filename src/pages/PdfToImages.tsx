@@ -1,3 +1,4 @@
+import { InlineAlert } from '../components/InlineAlert';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -5,7 +6,6 @@ import {
   Check,
   AlertCircle,
   LockOpen,
-  Info,
 } from 'lucide-react';
 import { UploadPage } from '../components/UploadPage';
 import { Button, ButtonGroup } from '@unbrn/ui/Button';
@@ -234,12 +234,7 @@ export const PdfToImages: React.FC = () => {
 
   const renderOptionsContent = () => (
     <div className="option-stack">
-      <div className="option-note">
-        <Info />
-        <div>
-          Single pages save directly; multiple download as ZIP.
-        </div>
-      </div>
+      <InlineAlert>Single pages save directly; multiple download as ZIP.</InlineAlert>
 
       {actionError && (
         <div style={{ marginBottom: 6 }}>

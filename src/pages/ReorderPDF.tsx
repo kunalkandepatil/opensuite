@@ -1,3 +1,4 @@
+import { InlineAlert } from '../components/InlineAlert';
 import React, { useState, useRef, useLayoutEffect, useEffect, useCallback } from 'react';
 import { useCardDrag } from '../hooks/useCardDrag';
 import { useNavigate } from 'react-router-dom';
@@ -60,6 +61,7 @@ export const ReorderPDF: React.FC = () => {
   const [past, setPast] = useState<ReorderPageItem[][]>([]);
   const [future, setFuture] = useState<ReorderPageItem[][]>([]);
   const [outputFilename, setOutputFilename] = useState('document-reordered.pdf');
+  const [actionError, setActionError] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [showMobileOptions, setShowMobileOptions] = useState(false);
   const [reverseFeedback, setReverseFeedback] = useState(false);
@@ -99,6 +101,7 @@ export const ReorderPDF: React.FC = () => {
   });
 
   const handleReset = () => {
+    setActionError('');
     resetFile();
     clearResult();
     setPages([]);
@@ -323,6 +326,7 @@ export const ReorderPDF: React.FC = () => {
 
   const handleApplyReorder = async () => {
     if (!file || pages.length === 0 || isProcessing) return;
+    setActionError('');
     setIsProcessing(true);
 
     try {
@@ -353,7 +357,8 @@ export const ReorderPDF: React.FC = () => {
       }
     } catch (err) {
       console.error('Reorder PDF error:', err);
-      alert('Failed to reorder PDF pages. Please check your file.');
+      setActionError('Failed to reorder PDF pages. Please check your file.');
+      if (showMobileOptions) setShowMobileOptions(true);
     } finally {
       setIsProcessing(false);
     }
@@ -361,12 +366,7 @@ export const ReorderPDF: React.FC = () => {
 
   const renderOptionsContent = () => (
     <div className="option-stack">
-      <div className="option-note">
-        <Info />
-        <div>
-          Drag page thumbnails to reorder or remove pages.
-        </div>
-      </div>
+      <InlineAlert>Drag page thumbnails to reorder or remove pages.</InlineAlert>
 
       <div className="option-card">
         <div className="option-heading">
@@ -545,6 +545,7 @@ export const ReorderPDF: React.FC = () => {
           onAction={handleApplyReorder}
           actionDisabled={pages.length === 0 || isProcessing}
           actionLoading={isProcessing}
+          footerExtra={actionError && <InlineAlert kind="error" onClose={() => setActionError('')}>{actionError}</InlineAlert>}
           actionAccentColor={CATEGORY_THEMES.PDF}
           actionButtonStyle={{ height: 48, borderRadius: 14, fontSize: 15, fontWeight: 600 }}
           mobileFooterStyle={{ paddingTop: 16 }}

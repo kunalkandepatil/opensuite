@@ -1,3 +1,4 @@
+import { InlineAlert } from '../components/InlineAlert';
 import React, { useState, useEffect, useRef } from 'react';
 import { useCardDrag } from '../hooks/useCardDrag';
 import { useNavigate } from 'react-router-dom';
@@ -6,7 +7,6 @@ import {
   ImagePlus,
   X,
   AlertCircle,
-  Info,
   Lock,
   Unlock,
   RotateCw,
@@ -353,12 +353,7 @@ export const ImagesToPdf: React.FC = () => {
 
   const renderOptionsContent = () => (
     <div className="option-stack">
-      <div className="option-note">
-        <Info />
-        <div>
-          JPG and PNG keep quality; WebP and GIF convert to JPG.
-        </div>
-      </div>
+      <InlineAlert>JPG and PNG keep quality; WebP and GIF convert to JPG.</InlineAlert>
 
       {actionError && (
         <div style={{ marginBottom: 6 }}>

@@ -1,3 +1,4 @@
+import { InlineAlert } from '../components/InlineAlert';
 import { extensions } from '../core/extensions/installed';
 import React, { useState } from 'react';
 import {
@@ -50,9 +51,10 @@ export const Settings: React.FC = () => {
     }
   };
 
+  const [historyCleared, setHistoryCleared] = useState(false);
   const handleClearHistory = () => {
     clearRecentTools();
-    alert('Recent tool history cleared.');
+    setHistoryCleared(true);
   };
 
   const handleRememberRecentTools = (value: boolean) => {
@@ -475,6 +477,7 @@ export const Settings: React.FC = () => {
                 >
                   Clear
                 </Button>
+                {historyCleared && <InlineAlert kind="success" onClose={() => setHistoryCleared(false)}>Recent tool history cleared.</InlineAlert>}
               </div>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { InlineAlert } from '../components/InlineAlert';
 import { beginLoading, useTopLoader } from '../components/TopLoader';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -165,7 +166,7 @@ export function MarkdownToPdf() {
           </Button>
           <p>Images use their alt text. HTML is shown as text.</p>
           {/[^\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{P}\p{N}\s]/u.test(options.source.replace(/[\x00-\x7f]/g, '')) && (
-            <p role="status">Some characters may be missing from the PDF font. Check the preview before exporting.</p>
+            <InlineAlert kind="warning">Some characters may be missing from the PDF font. Check the preview before exporting.</InlineAlert>
           )}
         </div>
       </section>
@@ -226,7 +227,7 @@ export function MarkdownToPdf() {
           format="Markdown" accept=".md,.markdown,.txt,text/markdown,text/plain"
           onFiles={files => void openFile(files[0])} onWrite={openEditor}
         >
-          {error && <p role="alert" className="md-error">{error}</p>}
+          {error && <InlineAlert kind="error">{error}</InlineAlert>}
         </UploadPage>
       )}
       {active && (
@@ -236,7 +237,7 @@ export function MarkdownToPdf() {
           options={controls} actionLabel="Create PDF" onAction={exportPdf} actionDisabled={!ready}
           actionAccentColor={accent} showMobileOptions={sheet}
           onShowMobileOptions={() => setSheet(true)} onCloseMobileOptions={() => setSheet(false)}
-          footerExtra={error && <p role="alert" className="md-error">{error}</p>}>
+          footerExtra={error && <InlineAlert kind="error">{error}</InlineAlert>}>
           {preview && ready ? (
             <PdfViewer pdfDoc={preview.doc} pageCount={preview.doc.numPages} accentColor={accent}
               firstPageRatio={options.paper === 'A4' ? 595 / 842 : 612 / 792} />

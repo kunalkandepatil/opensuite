@@ -1,3 +1,4 @@
+import { InlineAlert } from '../components/InlineAlert';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -99,9 +100,11 @@ export const SplitPDF: React.FC = () => {
       setStep('workspace');
     },
   });
+  const [actionError, setActionError] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [showMobileOptions, setShowMobileOptions] = useState(false);
   const handleReset = () => {
+    setActionError('');
     resetFile();
     selection.resetSelection();
     clearResult();
@@ -198,6 +201,7 @@ export const SplitPDF: React.FC = () => {
 
   const handleExtract = async () => {
     if (!file || isProcessing) return;
+    setActionError('');
     setIsProcessing(true);
 
     try {
@@ -206,7 +210,8 @@ export const SplitPDF: React.FC = () => {
       let res;
       if (mode === 'pages') {
         if (selectedPages.length === 0) {
-          alert('Please select at least one page to extract.');
+          setActionError('Please select at least one page to extract.');
+          if (showMobileOptions) setShowMobileOptions(true);
           setIsProcessing(false);
           return;
         }
@@ -225,7 +230,8 @@ export const SplitPDF: React.FC = () => {
       }
     } catch (err) {
       console.error('Extract error:', err);
-      alert('Failed to split PDF.');
+      setActionError('Failed to split PDF.');
+      if (showMobileOptions) setShowMobileOptions(true);
     } finally {
       setIsProcessing(false);
     }
@@ -617,6 +623,7 @@ export const SplitPDF: React.FC = () => {
           onAction={handleExtract}
           actionDisabled={isProcessing || (mode === 'pages' && selectedPages.length === 0)}
           actionLoading={isProcessing}
+          footerExtra={actionError && <InlineAlert kind="error" onClose={() => setActionError('')}>{actionError}</InlineAlert>}
           actionAccentColor={CATEGORY_THEMES.PDF}
           mobileActionButtonStyle={{ height: 48, borderRadius: 14, fontSize: 15, fontWeight: 600 }}
           showMobileOptions={showMobileOptions}

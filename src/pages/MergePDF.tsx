@@ -1,3 +1,4 @@
+import { InlineAlert } from '../components/InlineAlert';
 import React, { useState, useRef, useEffect } from 'react';
 import { useCardDrag } from '../hooks/useCardDrag';
 import { useNavigate } from 'react-router-dom';
@@ -68,6 +69,7 @@ export const MergePDF: React.FC = () => {
   );
 
   useToolChoicesPersistence('merge-pdf', { pageSizeFit, autoBookmarks });
+  const [actionError, setActionError] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isLoadingFile, setIsLoadingFile] = useState(false);
   useTopLoader(isLoadingFile);
@@ -109,6 +111,7 @@ export const MergePDF: React.FC = () => {
   }, []);
 
   const handleReset = () => {
+    setActionError('');
     loadGenRef.current++;
     clearResult();
     setFiles([]);
@@ -322,12 +325,7 @@ export const MergePDF: React.FC = () => {
 
   const renderOptionsContent = () => (
     <div className="option-stack">
-      <div className="option-note">
-        <Info />
-        <div>
-          Drag files to set the order or add more PDFs below.
-        </div>
-      </div>
+      <InlineAlert>Drag files to set the order or add more PDFs below.</InlineAlert>
 
       <div className="option-card">
         <div className="option-heading">
@@ -402,6 +400,7 @@ export const MergePDF: React.FC = () => {
 
   const handleMerge = async () => {
     if (files.length === 0 || isProcessing) return;
+    setActionError('');
     setIsProcessing(true);
 
     try {
@@ -433,7 +432,8 @@ export const MergePDF: React.FC = () => {
       }
     } catch (err) {
       console.error('Merge error:', err);
-      alert('Failed to merge PDFs. Please check your files.');
+      setActionError('Failed to merge PDFs. Please check your files.');
+      if (showMobileOptions) setShowMobileOptions(true);
     } finally {
       setIsProcessing(false);
     }
@@ -514,6 +514,7 @@ export const MergePDF: React.FC = () => {
           onAction={handleMerge}
           actionDisabled={files.length === 0 || isProcessing}
           actionLoading={isProcessing}
+          footerExtra={actionError && <InlineAlert kind="error" onClose={() => setActionError('')}>{actionError}</InlineAlert>}
           actionAccentColor={CATEGORY_THEMES.PDF}
           actionButtonStyle={{ height: 48, borderRadius: 14, fontSize: 15, fontWeight: 600 }}
           mobileFooterStyle={{ paddingTop: 16 }}

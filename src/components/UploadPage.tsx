@@ -1,3 +1,4 @@
+import { InlineAlert } from './InlineAlert';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { PencilLine } from 'lucide-react';
@@ -49,7 +50,7 @@ export function UploadPage({
         <p>{tool.description}</p>
       </header>
       {children}
-      {error && <p role="alert" className="upload-error">{error}</p>}
+      {error && <InlineAlert kind="error">{error}</InlineAlert>}
       <div className="upload-panel">
         {loading && <LoadingStatus label={loading} />}
         <Dropzone

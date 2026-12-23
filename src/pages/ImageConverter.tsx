@@ -1,3 +1,4 @@
+import { InlineAlert } from '../components/InlineAlert';
 import React, { useState, useEffect, useRef } from 'react';
 import { useCardDrag } from '../hooks/useCardDrag';
 import { useNavigate } from 'react-router-dom';
@@ -6,7 +7,6 @@ import {
   ImagePlus,
   X,
   AlertCircle,
-  Info,
   Lock,
   Unlock,
   Aperture,
@@ -446,12 +446,7 @@ const ConverterToolPage: React.FC<ConverterPreset> = (preset) => {
 
   const renderOptionsContent = () => (
     <div className="option-stack">
-      <div className="option-note">
-        <Info />
-        <div>
-          {infoText}
-        </div>
-      </div>
+      <InlineAlert>{infoText}</InlineAlert>
 
       {actionError && (
         <div style={{ marginBottom: 6 }}>
@@ -525,7 +520,7 @@ const ConverterToolPage: React.FC<ConverterPreset> = (preset) => {
           </div>
 
           {fixedUnsupported && (
-            <p className="option-hint">This browser cannot encode {outputLabel} files.</p>
+            <InlineAlert kind="warning">{`This browser cannot encode ${outputLabel} files.`}</InlineAlert>
           )}
         </div>
       </div>

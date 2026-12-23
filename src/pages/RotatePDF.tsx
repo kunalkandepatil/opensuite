@@ -1,3 +1,4 @@
+import { InlineAlert } from '../components/InlineAlert';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -43,6 +44,7 @@ export const RotatePDF: React.FC = () => {
   const [step, setStep] = useState<RotateStep>('upload');
   const [rotations, setRotations] = useState<Record<number, number>>({});
   const [outputFilename, setOutputFilename] = useState('document-rotated.pdf');
+  const [actionError, setActionError] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [showMobileOptions, setShowMobileOptions] = useState(false);
 
@@ -69,6 +71,7 @@ export const RotatePDF: React.FC = () => {
   });
 
   const handleReset = () => {
+    setActionError('');
     resetFile();
     clearResult();
     setRotations({});
@@ -128,6 +131,7 @@ export const RotatePDF: React.FC = () => {
 
   const handleApplyRotate = async () => {
     if (!file || pageCount === 0 || isProcessing) return;
+    setActionError('');
     setIsProcessing(true);
 
     try {
@@ -163,7 +167,8 @@ export const RotatePDF: React.FC = () => {
       }
     } catch (err) {
       console.error('Rotate PDF error:', err);
-      alert('Failed to rotate PDF pages. Please check your file.');
+      setActionError('Failed to rotate PDF pages. Please check your file.');
+      if (showMobileOptions) setShowMobileOptions(true);
     } finally {
       setIsProcessing(false);
     }
@@ -173,12 +178,7 @@ export const RotatePDF: React.FC = () => {
 
   const renderOptionsContent = () => (
     <div className="option-stack">
-      <div className="option-note">
-        <Info />
-        <div>
-          Use page arrows or rotate all pages at once below.
-        </div>
-      </div>
+      <InlineAlert>Use page arrows or rotate all pages at once below.</InlineAlert>
 
       <div className="option-card">
         <div className="option-heading">
@@ -327,6 +327,7 @@ export const RotatePDF: React.FC = () => {
           onAction={handleApplyRotate}
           actionDisabled={pageCount === 0 || isProcessing}
           actionLoading={isProcessing}
+          footerExtra={actionError && <InlineAlert kind="error" onClose={() => setActionError('')}>{actionError}</InlineAlert>}
           actionAccentColor={CATEGORY_THEMES.PDF}
           actionButtonStyle={{ height: 48, borderRadius: 14, fontSize: 15, fontWeight: 600 }}
           mobileFooterStyle={{ paddingTop: 16 }}

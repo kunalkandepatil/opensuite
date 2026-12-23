@@ -229,6 +229,22 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   transform: none;
 }
 
+.home-brand-credit {
+  text-align: center;
+  padding: 12px 0;
+  font-family: var(--font-sans);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  color: #ffffffad;
+}
+
+.home-brand-credit a {
+  color: var(--text-main);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .tool-discovery {
   width: min(100%, 840px);
   margin-inline: auto;
@@ -847,6 +863,10 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
   pointer-events: auto;
 }
 
+:is(.workspace-sidebar-footer, .mobile-sheet-footer) > [role="alert"] {
+  margin-top: 12px;
+}
+
 .workspace-sidebar-footer {
   flex-shrink: 0;
   padding: 16px 16px 20px;
@@ -917,24 +937,6 @@ html:not(.glass-off) img + :is(.hero-scrim, .page-top-banner-scrim)::after {
 
 .option-body > p {
   margin-top: -6px;
-}
-
-.option-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 2px 4px;
-  color: #b6b6c0;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.option-note > svg {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  margin-top: 2px;
-  color: color-mix(in srgb, var(--category-accent, #aaaab5) 55%, white);
 }
 
 .workspace-main {

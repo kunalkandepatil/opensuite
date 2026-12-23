@@ -285,6 +285,9 @@ export const Home: React.FC = () => {
             No tools matched your search "{searchQuery}".
           </div>
         )}
+        <footer className="home-brand-credit">
+          MADE WITH ❤️ BY <a href="https://unbrn.tech/">UNBRN</a>
+        </footer>
       </section>
 
       <Modal

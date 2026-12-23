@@ -1,3 +1,4 @@
+import { InlineAlert } from '../components/InlineAlert';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -5,7 +6,6 @@ import {
   Layers,
   AlertCircle,
   LockOpen,
-  Info,
 } from 'lucide-react';
 import { UploadPage } from '../components/UploadPage';
 import { Button } from '@unbrn/ui/Button';
@@ -181,12 +181,7 @@ export const FlattenPDF: React.FC = () => {
 
   const renderOptionsContent = () => (
     <div className="option-stack">
-      <div className="option-note">
-        <Info />
-        <div>
-          Choose a flattening method to make forms read-only.
-        </div>
-      </div>
+      <InlineAlert>Choose a flattening method to make forms read-only.</InlineAlert>
 
       {actionError && (
         <div style={{ marginBottom: 6 }}>

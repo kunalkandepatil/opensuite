@@ -1,3 +1,4 @@
+import { InlineAlert } from '../components/InlineAlert';
 import { drawnBox, usePageBoxDrag } from '../hooks/usePageBoxDrag';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -6,7 +7,6 @@ import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import {
   Crop as CropIcon,
   AlertCircle,
-  Info,
 } from 'lucide-react';
 import { UploadPage } from '../components/UploadPage';
 import { Select } from '@unbrn/ui/Select';
@@ -564,12 +564,7 @@ export const CropPDF: React.FC = () => {
 
   const renderOptionsContent = () => (
     <div className="option-stack">
-      <div className="option-note">
-        <Info />
-        <div>
-          Drag the crop handles or set exact margins below.
-        </div>
-      </div>
+      <InlineAlert>Drag the crop handles or set exact margins below.</InlineAlert>
 
       {actionError && (
         <div style={{ marginBottom: 6 }}>

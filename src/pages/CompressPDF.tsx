@@ -1,3 +1,4 @@
+import { InlineAlert } from '../components/InlineAlert';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -172,6 +173,7 @@ export const CompressPDF: React.FC = () => {
   const [isProbingBounds, setIsProbingBounds] = useState(false);
   const activeFileRef = useRef<File | null>(null);
   const hasEditedTargetRef = useRef(false);
+  const [actionError, setActionError] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [showMobileOptions, setShowMobileOptions] = useState(false);
@@ -216,6 +218,7 @@ export const CompressPDF: React.FC = () => {
   });
 
   const handleReset = () => {
+    setActionError('');
     resetFile();
     clearResult();
     activeFileRef.current = null;
@@ -248,6 +251,7 @@ export const CompressPDF: React.FC = () => {
   const handleCompress = async () => {
     if (!file || isProcessing) return;
     if (compressMode === 'target' && (!targetSizeBytes || isTargetOutOfRange)) return;
+    setActionError('');
     setIsProcessing(true);
     setProgress(0);
 
@@ -279,7 +283,8 @@ export const CompressPDF: React.FC = () => {
       }
     } catch (err) {
       console.error('Failed to compress PDF:', err);
-      alert('Failed to compress PDF.');
+      setActionError('Failed to compress PDF.');
+      if (showMobileOptions) setShowMobileOptions(true);
     } finally {
       setIsProcessing(false);
     }
@@ -664,6 +669,7 @@ export const CompressPDF: React.FC = () => {
           onAction={handleCompress}
           actionDisabled={isProcessing || (compressMode === 'target' && (!targetSizeBytes || isTargetOutOfRange))}
           actionLoading={isProcessing}
+          footerExtra={actionError && <InlineAlert kind="error" onClose={() => setActionError('')}>{actionError}</InlineAlert>}
           actionAccentColor={CATEGORY_THEMES.PDF}
           actionButtonStyle={{ height: 48, borderRadius: 14, fontSize: 15, fontWeight: 600 }}
           mobileFooterStyle={{ paddingTop: 16 }}

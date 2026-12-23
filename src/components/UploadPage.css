@@ -127,7 +127,6 @@
   background: linear-gradient(145deg, #ffffff20, transparent 60%),
     color-mix(in srgb, var(--accent) 30%, #13131899);
 }
-.upload-error { color: #ffaaa9; font-size: 14px; margin: 0; }
 
 @media (max-width: 680px) {
   .upload-page { padding: 38px 16px 128px; gap: 20px; }
