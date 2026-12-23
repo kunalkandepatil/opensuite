@@ -89,10 +89,13 @@ export const SplitPDF: React.FC = () => {
     onReady: ({ file: readyFile, pageCount: count }) => {
       selection.initPages(count);
       const base = readyFile.name.replace(/\.[^/.]+$/, '');
-      setRanges([
+      const initialRanges: PageRange[] = [
         { id: '1', start: 1, end: Math.min(3, count), filename: `${base}-range-1.pdf` },
-        { id: '2', start: Math.min(4, count), end: count, filename: `${base}-range-2.pdf` },
-      ]);
+      ];
+      if (count > 3) {
+        initialRanges.push({ id: '2', start: 4, end: count, filename: `${base}-range-2.pdf` });
+      }
+      setRanges(initialRanges);
       setStep('workspace');
     },
   });
